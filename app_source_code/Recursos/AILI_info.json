@@ -1,12 +1,11 @@
 {
     "App": {
-        "Version": "2.3",
+        "Version": "2.4",
         "Tecnologia": "Python3, HTML, CSS",
         "GUI": "PySide6"
     },
     "Emp": {
         "Programadores": "byAd12.pages.dev",
-        "BetaTester": "laperricueva.pages.dev",
         "Inspiracion": "Ruth"
     },
     "Pro": {

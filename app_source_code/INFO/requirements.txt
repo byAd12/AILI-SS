@@ -12,3 +12,4 @@ matplotlib
 bleak
 netifaces2
 comtypes
+whois

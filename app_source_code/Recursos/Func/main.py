@@ -33,8 +33,11 @@ from pywifi import const
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~
 # Ruta de ejecución
 
-if getattr(sys, 'frozen', False): RUTA_RECURSOS = os.path.join(sys._MEIPASS, "Recursos") # Windows .exe
-else: RUTA_RECURSOS = "Recursos" # Código .py
+if getattr(sys, 'frozen', False):
+    RUTA_RECURSOS = os.path.join(sys._MEIPASS, "Recursos") # Windows .exe
+else:
+    RUTA_APLICACION = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    RUTA_RECURSOS = os.path.join(RUTA_APLICACION, "Recursos")
 
 def conseguir_RUTA_DIR_USUARIO_():
     if os.name == "nt":
@@ -2178,12 +2181,16 @@ def abrir_registros_servidor_(SERVIDOR, LABEL):
             terminal_disponible = i
             break
 
+    if terminal_disponible is None:
+        ERR_REG_(f"[abrir_registros_servidor_] No se encontró un terminal compatible.\n\n")
+        return LABEL.setText(f"{__TR__('ESTADO')} <span style='color: {color}'>{ESTADO}</span><br>{__TR__('ULTIMO_RES')} <span style='color: red'>{__TR__('REGISTROS')} - {__TR__('NO_HAY_EDITORES')}</span>")
+
     try:
         if terminal_disponible in ["xterm", "lxterminal"]:
-            subprocess.Popen([terminal_disponible, "-e", "sudo nano '/var/log/syslog'"])
+            subprocess.Popen([terminal_disponible, "-e", "bash", "-lc", "sudo nano '/var/log/syslog'; exec bash"])
         else:
             subprocess.Popen([str(terminal_disponible), "--", "bash", "-c", "sudo nano '/var/log/syslog'; exec bash"])
-    except:
+    except (OSError, subprocess.SubprocessError):
         ERR_REG_(f"[abrir_registros_servidor_] No se encuentra el archivo /var/log/syslog o no se encuentra un editor.\n\n")
 
         return LABEL.setText(f"{__TR__('ESTADO')} <span style='color: {color}'>{ESTADO}</span><br>{__TR__('ULTIMO_RES')} <span style='color: red'>{__TR__('REGISTROS')} - {__TR__('NO_HAY_EDITORES')}</span>")
@@ -2227,13 +2234,20 @@ def configurar_servidor_(SERVIDOR, LABEL):
             terminal_disponible = i
             break
 
+    if terminal_disponible is None:
+        ERR_REG_("[configurar_servidor_] No se encontró un terminal compatible.\n\n")
+        return LABEL.setText(f"{__TR__('ESTADO')} <span style='color: {color}'>{ESTADO}</span><br>{__TR__('ULTIMO_RES')} <span style='color: red'>Config - {__TR__('NO_HAY_EDITORES')}</span>")
+
+    if not ARCHIVOS:
+        return LABEL.setText(f"{__TR__('ESTADO')} <span style='color: {color}'>{ESTADO}</span><br>{__TR__('ULTIMO_RES')} <span style='color: red'>Config - {__TR__('NO_HAY_EDITORES')}</span>")
+
     for i in ARCHIVOS:
         try:
             if terminal_disponible in ["xterm", "lxterminal"]:
-                subprocess.Popen([terminal_disponible, "-e", f"sudo nano '{i}'"])
+                subprocess.Popen([terminal_disponible, "-e", "bash", "-lc", f"sudo nano '{i}'; exec bash"])
             else:
                 subprocess.Popen([str(terminal_disponible), "--", "bash", "-c", f"sudo nano '{i}'; exec bash"])
-        except:
+        except (OSError, subprocess.SubprocessError):
             ERR_REG_(f"[abrir_registros_servidor_] No se encuentra el archivo {i} o no se encuentra un editor.\n\n")
 
             return LABEL.setText(f"{__TR__('ESTADO')} <span style='color: {color}'>{ESTADO}</span><br>{__TR__('ULTIMO_RES')} <span style='color: red'>Config - {__TR__('NO_HAY_EDITORES')}</span>")
@@ -2248,15 +2262,21 @@ def instalar_servidor_(SERVIDOR):
     if os.name == "nt":
         return "win"
 
-    if SERVIDOR == "isc-dhcp-server": COMANDOS = ["sudo apt-get update", "sudo apt-get install isc-dhcp-server", "sudo ufw allow 67"]  
-    if SERVIDOR == "bind9":           COMANDOS = ["sudo apt-get update", "sudo apt-get install bind9", "sudo ufw allow 53"]  
-    if SERVIDOR == "apache2":         COMANDOS = ["sudo apt-get update", "sudo apt-get install apache2 apache2-utils", "sudo ufw allow 80"]  
-    if SERVIDOR == "vsftpd":          COMANDOS = ["sudo apt-get update", "sudo apt-get install vsftpd", "sudo ufw allow 21"]  
-    if SERVIDOR == "postfix":         COMANDOS = ["sudo apt-get update", "sudo apt-get install postfix", "sudo ufw allow 25"]
+    COMANDOS_POR_SERVICIO = {
+        "isc-dhcp-server": [["sudo", "apt-get", "update"], ["sudo", "apt-get", "install", "-y", "isc-dhcp-server"], ["sudo", "ufw", "allow", "67"]],
+        "bind9": [["sudo", "apt-get", "update"], ["sudo", "apt-get", "install", "-y", "bind9"], ["sudo", "ufw", "allow", "53"]],
+        "apache2": [["sudo", "apt-get", "update"], ["sudo", "apt-get", "install", "-y", "apache2", "apache2-utils"], ["sudo", "ufw", "allow", "80"]],
+        "vsftpd": [["sudo", "apt-get", "update"], ["sudo", "apt-get", "install", "-y", "vsftpd"], ["sudo", "ufw", "allow", "21"]],
+        "postfix": [["sudo", "apt-get", "update"], ["sudo", "apt-get", "install", "-y", "postfix"], ["sudo", "ufw", "allow", "25"]],
+    }
 
-    for i in COMANDOS:
+    COMANDOS = COMANDOS_POR_SERVICIO.get(str(SERVIDOR).lower())
+    if COMANDOS is None:
+        return f"Servidor desconocido: {SERVIDOR}"
+
+    for comando in COMANDOS:
         try:
-            resultado = subprocess.run(i, shell=True, check=True)
+            subprocess.run(comando, check=True)
         except subprocess.CalledProcessError as e:
             return f"{e}"
     
@@ -2270,15 +2290,21 @@ def desinstalar_servidor_(SERVIDOR):
     if os.name == "nt":
         return "win"
 
-    if SERVIDOR == "isc-dhcp-server": COMANDOS = ["sudo apt remove isc-dhcp-server", "sudo ufw deny 67"]  
-    if SERVIDOR == "bind9":           COMANDOS = ["sudo apt remove bind9", "sudo ufw deny 53"]  
-    if SERVIDOR == "apache2":         COMANDOS = ["sudo apt remove apache2 apache2-utils", "sudo ufw deny 80"]  
-    if SERVIDOR == "vsftpd":          COMANDOS = ["sudo apt remove vsftpd", "sudo ufw deny 21"]  
-    if SERVIDOR == "postfix":         COMANDOS = ["sudo apt remove postfix", "sudo ufw deny 25"]
+    COMANDOS_POR_SERVICIO = {
+        "isc-dhcp-server": [["sudo", "apt", "remove", "-y", "isc-dhcp-server"], ["sudo", "ufw", "deny", "67"]],
+        "bind9": [["sudo", "apt", "remove", "-y", "bind9"], ["sudo", "ufw", "deny", "53"]],
+        "apache2": [["sudo", "apt", "remove", "-y", "apache2", "apache2-utils"], ["sudo", "ufw", "deny", "80"]],
+        "vsftpd": [["sudo", "apt", "remove", "-y", "vsftpd"], ["sudo", "ufw", "deny", "21"]],
+        "postfix": [["sudo", "apt", "remove", "-y", "postfix"], ["sudo", "ufw", "deny", "25"]],
+    }
 
-    for i in COMANDOS:
+    COMANDOS = COMANDOS_POR_SERVICIO.get(str(SERVIDOR).lower())
+    if COMANDOS is None:
+        return f"Servidor desconocido: {SERVIDOR}"
+
+    for comando in COMANDOS:
         try:
-            resultado = subprocess.run(i, shell=True, check=True)
+            subprocess.run(comando, check=True)
         except subprocess.CalledProcessError as e:
             return f"{e}"
     

@@ -19,8 +19,11 @@ from PySide6.QtGui import QIcon, QIcon, QFont
 from PySide6.QtCore import QSize
 import Recursos.Func.main as FuncMainPY
 
-if getattr(sys, 'frozen', False): RUTA_RECURSOS = os.path.join(sys._MEIPASS, "Recursos") # Windows .exe
-else: RUTA_RECURSOS = "Recursos" # Código .py
+if getattr(sys, 'frozen', False):
+    RUTA_RECURSOS = os.path.join(sys._MEIPASS, "Recursos") # Windows .exe
+else:
+    RUTA_APLICACION = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    RUTA_RECURSOS = os.path.join(RUTA_APLICACION, "Recursos")
 
 def conseguir_RUTA_DIR_USUARIO_():
     if os.name == "nt": RUTA_DIR_USUARIO = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "AILISS_v2")
@@ -127,22 +130,6 @@ def centrar_ventana_(ventana):
     cp = QApplication.primaryScreen().availableGeometry().center()
     qr.moveCenter(cp)
     ventana.move(qr.topLeft())
-
-####~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~~~~~~~#############
-#~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~
-
-# no se usa pero está :)
-def refrescar_ico_boton_(boton):
-    if boton.text() in [f"{__TR__('ESCANEO_REDES_WIFI')}", f"{__TR__('MONITORIZAR_RED')}", f"{__TR__('ESCANEO_HOSTS')}", f"{__TR__('ESCANEO_PUERTOS')}", f"{__TR__('ESCANEO_VULNERABILIDADES')}"] and FuncMainPY.obt_json_(8) != True:
-        boton.setIcon(QIcon("Recursos/Logos/IconoX.png"))
-    else:
-        if boton.text() == f"{__TR__('MONITORIZAR_RED')}":
-            boton.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "LogoNPCAP.png")))
-
-        elif boton.text() == f"{__TR__('ESCANEO_REDES_WIFI')}":
-            boton.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "Logo.png")))
-        else:
-            boton.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "LogoNMAP.png")))
 
 ####~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~~~~~~~#############
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~

@@ -19,6 +19,7 @@ global TIEMPO_INICIO; TIEMPO_INICIO = datetime.datetime.now()
 global IDIOMA_ELEGIDO; IDIOMA_ELEGIDO = False
 
 import sys, os, json
+import warnings
 from PySide6.QtGui import QPixmap
 from PySide6 import QtCore
 from string import Template
@@ -36,8 +37,11 @@ from Recursos.Func.main import crear_directorios_
 
 crear_directorios_()
 
-if getattr(sys, 'frozen', False): RUTA_RECURSOS = os.path.join(sys._MEIPASS, "Recursos") # Windows .exe
-else: RUTA_RECURSOS = "Recursos" # Código .py
+if getattr(sys, 'frozen', False):
+    RUTA_RECURSOS = os.path.join(sys._MEIPASS, "Recursos") # Windows .exe
+else:
+    RUTA_APLICACION = os.path.dirname(os.path.abspath(__file__))
+    RUTA_RECURSOS = os.path.join(RUTA_APLICACION, "Recursos")
 
 def conseguir_RUTA_DIR_USUARIO_():
     if os.name == "nt": RUTA_DIR_USUARIO = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "AILISS_v2")
@@ -118,6 +122,69 @@ import dns.resolver
 import Recursos.Func.main as FuncMainPY
 import Recursos.Func.GUI as FuncGuiPY
 
+def desconectar_clicked_seguro_(boton):
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            boton.clicked.disconnect()
+    except (RuntimeWarning, TypeError):
+        pass
+
+def ajustar_ventana_a_contenido_(ventana, ancho=None, alto=None, diferido=False):
+    central = ventana.centralWidget()
+    if central is not None and central.layout() is not None:
+        central.layout().activate()
+
+    if ancho is not None:
+        ventana.setMinimumWidth(ancho)
+
+    ventana.setMinimumHeight(0)
+    ventana.setMaximumHeight(16777215)
+
+    if central is not None:
+        ventana.adjustSize()
+    elif ancho is not None:
+        ventana.resize(ancho, ventana.sizeHint().height())
+
+    if not diferido:
+        def recalcular_y_centrar():
+            ajustar_ventana_a_contenido_(ventana, ancho, alto, True)
+            FuncGuiPY.centrar_ventana_(ventana)
+        QTimer.singleShot(0, recalcular_y_centrar)
+
+def recalcular_pagina_principal_(ventana, ancho=665):
+    central = ventana.centralWidget()
+    if central is not None and central.layout() is not None:
+        central.layout().invalidate()
+        central.layout().activate()
+    ventana.setMinimumHeight(0)
+    ventana.setMaximumHeight(16777215)
+    ventana.setMinimumWidth(ancho)
+    def recalcular():
+        if central is not None and central.layout() is not None:
+            central.layout().activate()
+        hint = central.sizeHint() if central is not None else ventana.sizeHint()
+        menu_height = ventana.menuBar().sizeHint().height() if ventana.menuBar() is not None and not ventana.menuBar().isHidden() else 0
+        frame_height = ventana.frameGeometry().height() - ventana.geometry().height()
+        ventana.resize(max(ancho, hint.width()), hint.height() + menu_height + max(0, frame_height))
+        ventana.adjustSize()
+        QTimer.singleShot(0, lambda: FuncGuiPY.centrar_ventana_(ventana))
+        QTimer.singleShot(50, lambda: FuncGuiPY.centrar_ventana_(ventana))
+    QTimer.singleShot(0, recalcular)
+
+def centrar_despues_de_layout_(ventana, retraso=0):
+    def centrar():
+        if ventana.centralWidget() is not None and ventana.centralWidget().layout() is not None:
+            ventana.centralWidget().layout().activate()
+        FuncGuiPY.centrar_ventana_(ventana)
+        if retraso:
+            QTimer.singleShot(retraso, lambda: FuncGuiPY.centrar_ventana_(ventana))
+    QTimer.singleShot(retraso or 0, centrar)
+
+def configurar_label_de_contenido_(label):
+    label.setWordWrap(True)
+    label.setSizePolicy(QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Minimum)
+
 ####~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~~~~~~~#############
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~
 # Pantalla de carga (Solo logo)
@@ -144,15 +211,17 @@ def p_carga_():
 
 def p_idioma_():
     VENTANA0 = QMainWindow()
-    VENTANA0.setFixedSize(425, 150)
+    ajustar_ventana_a_contenido_(VENTANA0, 425, 150)
     FuncGuiPY.centrar_ventana_(VENTANA0)
     VENTANA0.setWindowTitle("AILI-SS")
     VENTANA0.setStyleSheet(FuncMainPY.estilos_())
     main_layout = QVBoxLayout()
 
+
     ############
 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -244,7 +313,7 @@ def p_terminos_(ventana=None):
         ventana.close()
 
     VENTANA1 = QMainWindow()
-    VENTANA1.setFixedSize(700, 400)
+    ajustar_ventana_a_contenido_(VENTANA1, 700, 400)
     FuncGuiPY.centrar_ventana_(VENTANA1)
     VENTANA1.setWindowTitle("AILI-SS")
 
@@ -253,11 +322,15 @@ def p_terminos_(ventana=None):
 
     # Layout principal
     main_layout = QVBoxLayout()
+    main_layout.setContentsMargins(12, 8, 12, 12)
+    main_layout.setSpacing(8)
+
 
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 8, 0, 8)
 
     # Imagen
     img_label = QLabel()
@@ -281,7 +354,7 @@ def p_terminos_(ventana=None):
     text_edit.setHtml(FuncMainPY.terminos_())
     text_edit.setReadOnly(True)
     text_edit.setObjectName("TerminosText")
-    text_edit.setFixedHeight(250)
+    text_edit.setMinimumHeight(0)
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
     # Agregar el QTextEdit al layout principal
@@ -345,9 +418,9 @@ def p_error_(ventana_, err, excp=None):
     ############
 
     if excp == 5:
-        VENTANA2.setFixedSize(450, 115)
+        ajustar_ventana_a_contenido_(VENTANA2, 450, 115)
     else:
-        VENTANA2.setFixedSize(450, 100)
+        ajustar_ventana_a_contenido_(VENTANA2, 450, 100)
     
     FuncGuiPY.centrar_ventana_(VENTANA2)
     
@@ -360,6 +433,7 @@ def p_error_(ventana_, err, excp=None):
 
     # Layout principal
     main_layout = QVBoxLayout()
+
 
     ############
 
@@ -466,7 +540,7 @@ def p_REGISTRAR_licencia_(ventana):
     # Crear nueva ventana
     global VENTANA3
     VENTANA3 = QMainWindow()
-    VENTANA3.setFixedSize(665, 300)
+    ajustar_ventana_a_contenido_(VENTANA3, 665, 300)
     FuncGuiPY.centrar_ventana_(VENTANA3)
     VENTANA3.setWindowTitle("AILI-SS")
 
@@ -476,10 +550,12 @@ def p_REGISTRAR_licencia_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
      # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -498,7 +574,6 @@ def p_REGISTRAR_licencia_(ventana):
     main_layout.addLayout(header_layout)
 
     # Establecer el layout al widget principal
-    VENTANA3.setLayout(main_layout)
 
     ############
 
@@ -548,10 +623,12 @@ def p_REGISTRAR_licencia_(ventana):
             try:
                 res = FuncMainPY.registrar_clave_(self.clave)
 
-                if res == "Vacio" or res == "NoInternet":
+                if isinstance(res, str):
                     self.signals.especial.emit(res)
-                else:
+                elif isinstance(res, dict):
                     self.signals.finished.emit(res)
+                else:
+                    self.signals.error.emit(f"Respuesta inesperada del registro: {type(res).__name__}")
 
             except Exception as e:
                 self.signals.error.emit(str(e))
@@ -561,7 +638,7 @@ def p_REGISTRAR_licencia_(ventana):
         clave = entrada_clave.text()
 
         # Desactivar botones y UI
-        for i in [button1, button3, button4]:
+        for i in [button1, button4]:
             i.setEnabled(False)
             i.setStyleSheet("background-color: transparent; color: transparent; border: 0px solid transparent;")
         
@@ -600,6 +677,10 @@ def p_REGISTRAR_licencia_(ventana):
             p_error_(VENTANA3, __TR__('P_LICENCLA_8'), 4)
         elif res == "NoInternet":
             p_error_(VENTANA3, __TR__('P_LICENCLA_7'), 4)
+        elif res == "AILI_ERR_ClaveLetra":
+            p_error_(VENTANA3, f"{__TR__('CLAVE_SOLO_NUMEROS')}")
+        else:
+            p_error_(VENTANA3, f"{__TR__('ERROR_INESPERADO')}")
         restaurar_estilo_botones()
 
     # Manejo de errores generales
@@ -613,7 +694,7 @@ def p_REGISTRAR_licencia_(ventana):
         with open(FuncMainPY.obtener_ruta_config(), "r") as f:
             data = json.load(f)
 
-        for i in [button1, button3, button4]:
+        for i in [button1, button4]:
             i.setEnabled(True)
             i.setStyleSheet(f"background-color: {data['BACKG_BASE']}; color: {data['LETRA_BASE']}; border: 1px solid {data['BACKG_BASE']};")
         
@@ -635,10 +716,6 @@ def p_REGISTRAR_licencia_(ventana):
     QShortcut(QKeySequence("Return"), button2).activated.connect(iniciar_registrar_)
     button2.setProperty("tipo", "button1")
 
-    button3 = QPushButton(f"{__TR__('APOYA_PROYECTO')}")
-    button3.clicked.connect(lambda: p_apoya_proyecto_(VENTANA3, 2))
-    button3.setProperty("tipo", "button1")
-
     button4 = QPushButton(f"{__TR__('CERRAR')}")
     button4.clicked.connect(lambda: sys.exit())
     button4.setShortcut("Escape")
@@ -650,7 +727,6 @@ def p_REGISTRAR_licencia_(ventana):
     # Agregar los botones al layout 
     button_layout.addWidget(button2)
     button_layout.addWidget(button1)
-    button_layout.addWidget(button3)
     button_layout.addWidget(button4)
 
     # Botones a la derecha
@@ -692,7 +768,7 @@ def p_principal_(ventana, es_movil=False):
     global VENTANA4
     VENTANA4 = QMainWindow()
     
-    VENTANA4.setFixedSize(665, 315)
+    recalcular_pagina_principal_(VENTANA4, 665)
     FuncGuiPY.centrar_ventana_(VENTANA4)
     VENTANA4.setWindowTitle("AILI-SS")
 
@@ -701,11 +777,14 @@ def p_principal_(ventana, es_movil=False):
 
     # Layout principal
     main_layout = QVBoxLayout()
+    main_layout.setContentsMargins(12, 8, 12, 12)
+    main_layout.setSpacing(8)
 
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 8, 0, 8)
 
     ############
 
@@ -763,8 +842,6 @@ def p_principal_(ventana, es_movil=False):
 
     main_layout.addLayout(header_layout)
 
-    VENTANA4.setLayout(main_layout)
-
     ############
 
     spacer = QSpacerItem(20, 10, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
@@ -773,21 +850,37 @@ def p_principal_(ventana, es_movil=False):
     ############
 
     ACTUALIZACION = ""
-
-    try:
-        soup = BeautifulSoup(requests.get("https://aili-ss.pages.dev/App").text, 'html.parser')
-        primer_h1 = soup.find("h1")
-        if primer_h1:
-            if FuncMainPY.obt_aili_json_(0) == primer_h1.text:
-                pass
-            else:
-                ACTUALIZACION = f". {__TR__('NUEVA_ACTUALIZACION')}: <b>{primer_h1.text}</b>"
-    except:
-        pass
-
-    label = QLabel(f"{__TR__('P_PRINCIPAL_EXPLICACION')}" + ACTUALIZACION)
-    label.setWordWrap(True)
+    label = QLabel(f"{__TR__('P_PRINCIPAL_EXPLICACION')}")
+    configurar_label_de_contenido_(label)
     main_layout.addWidget(label)
+
+    class ActualizacionSignals(QObject):
+        actualizacion = Signal(str)
+
+    class ActualizacionWorker(QRunnable):
+        def __init__(self, signals):
+            super().__init__()
+            self.signals = signals
+
+        def run(self):
+            try:
+                response = requests.get("https://aili-ss.pages.dev/App", timeout=3)
+                soup = BeautifulSoup(response.text, 'html.parser')
+                primer_h1 = soup.find("h1")
+                if primer_h1 and FuncMainPY.obt_aili_json_(0) != primer_h1.text:
+                    self.signals.actualizacion.emit(f". {__TR__('NUEVA_ACTUALIZACION')}: <b>{primer_h1.text}</b>")
+            except requests.RequestException:
+                pass
+
+    actualizacion_signals = ActualizacionSignals()
+
+    def aplicar_actualizacion(texto):
+        nonlocal ACTUALIZACION
+        ACTUALIZACION = texto
+        label.setText(f"{__TR__('P_PRINCIPAL_EXPLICACION')}{texto}")
+
+    actualizacion_signals.actualizacion.connect(aplicar_actualizacion)
+    QThreadPool.globalInstance().start(ActualizacionWorker(actualizacion_signals))
     
     ############
 
@@ -797,33 +890,6 @@ def p_principal_(ventana, es_movil=False):
     ############
     ############
 
-    apoya1 = QPushButton("")
-    apoya1.setStyleSheet("padding: 10px;")
-    apoya1.clicked.connect(lambda: webbrowser.open("https://www.patreon.com/c/byAd12"))
-    apoya1.setIconSize(QSize(50, 50))
-    apoya1.setCursor(Qt.CursorShape.PointingHandCursor)
-    apoya1.setObjectName("buttonNOESTILOS")
-    apoya1.setToolTip("Apóyanos en Patreon")
-
-    apoya2 = QPushButton("")
-    apoya2.setStyleSheet("padding: 10px;")
-    apoya2.clicked.connect(lambda: webbrowser.open("https://paypal.me/byAd112"))
-    apoya2.setCursor(Qt.CursorShape.PointingHandCursor)
-    apoya2.setIconSize(QSize(50, 50))
-    apoya2.setObjectName("buttonNOESTILOS")
-
-    GRID = QGridLayout()
-
-    GRID.setColumnStretch(0, 1)
-    GRID.setColumnStretch(1, 1)
-
-    GRID.addWidget(apoya1, 0, 0)
-    GRID.addWidget(apoya2, 0, 1)
-
-    main_layout.addLayout(GRID)
-    FuncGuiPY.ocultar_elemento_(apoya1)
-    FuncGuiPY.ocultar_elemento_(apoya2)
-
     ############
     ############
 
@@ -832,15 +898,15 @@ def p_principal_(ventana, es_movil=False):
         mostrar_todos_elementos_()
         global ESTA_EN_TERMINOS
         # VENTANA
-        VENTANA4.setFixedSize(665, 364)
+        recalcular_pagina_principal_(VENTANA4, 665)
         # TEXTO
         title_label.setText(f"{__TR__('P_HERRAMIENTAS_server_TITULO')}")
         # BOTONES
         button1.setText(f"?")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -862,7 +928,7 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.mostrar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
     
     ############
@@ -959,12 +1025,10 @@ def p_principal_(ventana, es_movil=False):
     text_edit_blog.setText(FuncMainPY.blog_())
     text_edit_blog.setReadOnly(True)
     text_edit_blog.setObjectName("BlogText")
-    text_edit_blog.setFixedHeight(450)
+    text_edit_blog.setMinimumHeight(320)
+    text_edit_blog.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
     text_edit_blog.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA4.resizeEvent = lambda event: adjust_text_edit_height(VENTANA4, text_edit_blog)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
 
     # Agregar el QTextEdit al layout principal
     main_layout.addWidget(text_edit_blog)
@@ -1054,10 +1118,10 @@ def p_principal_(ventana, es_movil=False):
 
     def cargar_licencia_():
         # HABILITAR BOTONES
-        for i in [button1, button2, button4, button5, button6, button7]:
+        for i in [button1, button2, button4, button5, button7]:
             i.setDisabled(True)
 
-        try: button7.clicked.disconnect()
+        try: desconectar_clicked_seguro_(button7)
         except: pass
 
         title_label.setText(f"{__TR__('P_LICENCLA_6')} <span style='color: {FuncMainPY.obt_json_(6)};'>{__TR__('ESPERAR')}</span>")
@@ -1123,12 +1187,12 @@ def p_principal_(ventana, es_movil=False):
         with open(FuncMainPY.obtener_ruta_config(), "r") as f: data = json.load(f)
         button7.setStyleSheet(f"background-color: {data['BACKG_BASE']}; color: {data['LETRA_BASE']};")
         button7.setText(f"{__TR__('ELIMINAR_LINEA')}")
-        button7.clicked.disconnect()
+        desconectar_clicked_seguro_(button7)
         button7.clicked.connect(eliminar_linea_)
         FuncGuiPY.mostrar_elemento_(button7)
         QApplication.processEvents()
         # HABILITAR BOTONES
-        for i in [button1, button2, button3, button4, button5, button6, button7]:
+        for i in [button1, button2, button3, button4, button5, button7]:
             i.setDisabled(False)
 
     
@@ -1181,10 +1245,6 @@ def p_principal_(ventana, es_movil=False):
     #button5.clicked.connect(lambda: pF_errores_app_(VENTANA4))
     button5.setProperty("tipo", "button1")
 
-    button6 = QPushButton(f"{__TR__('APOYA')}")
-    #button6.clicked.connect(lambda: p_apoya_proyecto_(VENTANA4, 1))
-    button6.setProperty("tipo", "button1")
-
     button7 = QPushButton(f"{__TR__('CARGAR')}")
     button7.setProperty("tipo", "button1")
 
@@ -1196,12 +1256,10 @@ def p_principal_(ventana, es_movil=False):
     button_layout.addWidget(button2)
     button_layout.addWidget(button4)
     button_layout.addWidget(button5)
-    button_layout.addWidget(button6)
     button_layout.addWidget(button3)
 
     FuncGuiPY.ocultar_elemento_(button4)
     FuncGuiPY.ocultar_elemento_(button5)
-    FuncGuiPY.ocultar_elemento_(button6)
 
     # Botones a la derecha
     button_layout.addStretch()
@@ -1236,7 +1294,7 @@ def p_principal_(ventana, es_movil=False):
     with open(os.path.join(RUTA_RECURSOS, "AILI_info.json"), "r", encoding="utf-8") as f: datos = f.read(); datos_json = json.loads(datos)
     
     def comprobar_actualizaciones_():
-        soup = BeautifulSoup(requests.get("https://aili-ss.pages.dev/App").text, 'html.parser')
+        soup = BeautifulSoup(requests.get("https://aili-ss.pages.dev/App", timeout=3).text, 'html.parser')
         primer_h1 = soup.find("h1")
         if primer_h1:
             if datos_json['App']['Version'] == primer_h1.text:
@@ -1260,11 +1318,8 @@ def p_principal_(ventana, es_movil=False):
         mostrar_todos_elementos_()
         global ESTA_EN_TERMINOS
         # VENTANA
-        VENTANA4.setFixedSize(665, 315)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        if mover: FuncGuiPY.centrar_ventana_(VENTANA4)
-        if mover: FuncGuiPY.centrar_ventana_(VENTANA4)
+        recalcular_pagina_principal_(VENTANA4, 665)
+        centrar_despues_de_layout_(VENTANA4, 50)
         # TEXTO
         title_label.setText(f"AILI-<span style='color: {FuncMainPY.obt_json_(6)};'>SS</span>. {__TR__('P_PRINCIPAL_TITULO')}")
         label.setText(f"{__TR__('P_PRINCIPAL_EXPLICACION')}" + ACTUALIZACION)
@@ -1272,9 +1327,9 @@ def p_principal_(ventana, es_movil=False):
         button1.setText(f"{__TR__('HERRAMIENTAS_RED')}")
         button2.setText(f"{__TR__('OTRAS_HERRAMIENTAS')}")
         button3.setText(f"{__TR__('BLOG_SEGURIDAD')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("Alt+1")
         button2.setShortcut("Alt+2")
         button3.setShortcut("Alt+4")
@@ -1288,10 +1343,12 @@ def p_principal_(ventana, es_movil=False):
         ESTA_EN_TERMINOS = False
         # OCULTAR ELEMENTOS
         FuncGuiPY.ocultar_elemento_(text_edit_blog)
+        text_edit_blog.setMinimumHeight(0)
+        text_edit_blog.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
 
     accion_principal.triggered.connect(mostrar_p_principal_)
@@ -1304,8 +1361,7 @@ def p_principal_(ventana, es_movil=False):
         mostrar_todos_elementos_()
         global ESTA_EN_TERMINOS
         # VENTANA
-        VENTANA4.setFixedSize(665, 315)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
+        recalcular_pagina_principal_(VENTANA4, 665)
         if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
         # TEXTO
         title_label.setText(f"{__TR__('P_DEPENDENCIAS_TITULO')}")
@@ -1348,9 +1404,9 @@ def p_principal_(ventana, es_movil=False):
         button1.setText(f"{__TR__('INSTALAR_NMAP')}")
         button2.setText(f"{__TR__('INSTALAR_NPCAP')}")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1367,50 +1423,13 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
 
     accion_dependencias.triggered.connect(mostrar_p_dependencias_)
 
     ############
     ############
-
-    def mostrar_p_apoyanos_():
-        # MOSTRAR ELEMENTOS
-        mostrar_todos_elementos_()
-        global ESTA_EN_TERMINOS
-        # VENTANA
-        VENTANA4.setFixedSize(665, 315)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        # TEXTO
-        title_label.setText(f"{__TR__('P_APOYA_TITULO')}")
-        label.setText(f"{__TR__('P_APOYA_DESC')}")
-        # BOTONES
-        button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button3.clicked.disconnect()
-        button3.setShortcut("")
-        button3.clicked.connect(mostrar_p_info_tecnica_)
-
-        apoya1.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "LogoPATREON.png")))
-        apoya2.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "LogoPAYPAL.png")))
-
-        # CAMBIAR VARIABLES
-        ESTA_EN_TERMINOS = False
-        # SHORTCUT
-        accion_salir.setShortcut("")
-        button3.setShortcut("Escape")
-        # OCULTAR ELEMENTOS
-        FuncGuiPY.ocultar_elemento_(text_edit_blog)
-        for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
-            for z in i:
-                FuncGuiPY.ocultar_elemento_(z)
-        for i in [button1, button2, button4, button5, button6, button7]:
-            FuncGuiPY.ocultar_elemento_(i)
-        for i in [apoya1, apoya2, label]:
-            FuncGuiPY.mostrar_elemento_(i)
-
-    button6.clicked.connect(mostrar_p_apoyanos_)
 
     ############
     ############
@@ -1436,10 +1455,10 @@ def p_principal_(ventana, es_movil=False):
         button1.setShortcut("Left")
         button2.setShortcut("Right")
         button3.setShortcut("Escape")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
-        button4.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
+        desconectar_clicked_seguro_(button4)
         button1.clicked.connect(antes_)
         button2.clicked.connect(siguiente_)
         button3.clicked.connect(mostrar_p_principal_)
@@ -1447,20 +1466,19 @@ def p_principal_(ventana, es_movil=False):
         # CAMBIAR VARIABLES
         ESTA_EN_TERMINOS = True
         # OCULTAR ELEMENTOS
+        text_edit_blog.setMinimumHeight(320)
+        text_edit_blog.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         FuncGuiPY.mostrar_elemento_(text_edit_blog)
         FuncGuiPY.ocultar_elemento_(label)
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
         # VENTANA
-        VENTANA4.setMinimumSize(0, 0)
-        VENTANA4.setFixedSize(0, 0)
-        VENTANA4.setMinimumSize(1000, 700)
+        recalcular_pagina_principal_(VENTANA4, 665)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        FuncGuiPY.centrar_ventana_(VENTANA4)
-        FuncGuiPY.centrar_ventana_(VENTANA4)
+        centrar_despues_de_layout_(VENTANA4, 50)
 
     button3.clicked.connect(mostrar_p_blog_)
 
@@ -1476,12 +1494,13 @@ def p_principal_(ventana, es_movil=False):
         RES = obt_()
         text_edit_blog.setText(f"{__TR__('SIN_ERRORES')}" if RES == None or RES == '' else RES)
         # QTEXTEDIT
-        text_edit_blog.setFixedHeight(290)
+        text_edit_blog.setMinimumHeight(320)
+        text_edit_blog.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         # BOTONES
         button1.setText(f"{__TR__('_LIMPIAR_')}")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1496,16 +1515,15 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
         # SHORTCUT
         accion_salir.setShortcut("")
         button3.setShortcut("Escape")
         # VENTANA
-        VENTANA4.setMinimumSize(665, 500)
+        recalcular_pagina_principal_(VENTANA4, 665)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
+        centrar_despues_de_layout_(VENTANA4, 50)
 
     button5.clicked.connect(mostrar_p_errores_)
 
@@ -1541,7 +1559,7 @@ def p_principal_(ventana, es_movil=False):
         
             if f"{__TR__('ULTIMA_VERSION')}" != res[0]:
                 button1.setText(f"{__TR__('DESCARGAR')}")
-                button1.clicked.disconnect()
+                desconectar_clicked_seguro_(button1)
                 button1.clicked.connect(lambda: webbrowser.open("https://aili-ss.pages.dev/Descargar"))
                 FuncGuiPY.mostrar_elemento_(button1)
             else:
@@ -1556,7 +1574,7 @@ def p_principal_(ventana, es_movil=False):
         start_thread()
         # BOTONES
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1574,14 +1592,13 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button5, button6]:
+        for i in [button5]:
             FuncGuiPY.mostrar_elemento_(i)
-        for i in [button2, button5, button6, button7, apoya1, apoya2]:
+        for i in [button2, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
         # VENTANA
-        VENTANA4.setMinimumSize(665, 500)
+        recalcular_pagina_principal_(VENTANA4, 665)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
         if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
 
 
@@ -1591,7 +1608,7 @@ def p_principal_(ventana, es_movil=False):
     def mostrar_p_licencia_():
         # VENTANA
         global ESTA_EN_TERMINOS
-        VENTANA4.setMinimumSize(665, 315)
+        recalcular_pagina_principal_(VENTANA4, 665)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
         if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4) # 2 sino no va
@@ -1599,13 +1616,13 @@ def p_principal_(ventana, es_movil=False):
         mostrar_todos_elementos_()
         button7.setText(f"{__TR__('CARGAR')}")
         button7.setEnabled(True)
-        button7.clicked.disconnect()
+        desconectar_clicked_seguro_(button7)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
         with open(FuncMainPY.obtener_ruta_config(), "r") as f: data = json.load(f)
         # DEESHABILITAR BOTONES
-        for i in [button1, button2, button3, button4, button5, button6, button7]:
+        for i in [button1, button2, button3, button4, button5, button7]:
             i.setDisabled(True)
         # TEXTO
         res = FuncMainPY.r_gr_(3).split('.')[0]
@@ -1671,9 +1688,9 @@ def p_principal_(ventana, es_movil=False):
         button1.setText(f"?")
         button2.setText(f"{__TR__('CERRAR_SESION')}")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1691,12 +1708,12 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button1, button2, button5, button6]:
+        for i in [button1, button2, button5]:
             FuncGuiPY.mostrar_elemento_(i)
-        for i in [button4, button5, button6, apoya1, apoya2]:
+        for i in [button4, button5]:
             FuncGuiPY.ocultar_elemento_(i)
         # HABILITAR BOTONES
-        for i in [button1, button2, button3, button4, button5, button6, button7]:
+        for i in [button1, button2, button3, button4, button5, button7]:
             i.setDisabled(False)
 
     accion_licencia.triggered.connect(mostrar_p_licencia_)
@@ -1742,7 +1759,7 @@ def p_principal_(ventana, es_movil=False):
         text_edit_blog.setHtml(str(datos2) + "<br><br>" + str(os.path.abspath(os.path.join(RUTA_RECURSOS, "LICENSE.txt"))))
         # BOTONES
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button3)
         button3.clicked.connect(mostrar_p_info_tecnica_)
         # CAMBIAR VARIABLES
         ESTA_EN_TERMINOS = True
@@ -1757,15 +1774,14 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button4, button5, button6, button7]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
         # SHORTCUT
         accion_salir.setShortcut("")
         button3.setShortcut("Escape")
         # VENTANA
-        VENTANA4.setMinimumSize(1000, 700)
+        recalcular_pagina_principal_(VENTANA4, 1000)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        FuncGuiPY.centrar_ventana_(VENTANA4)
         FuncGuiPY.centrar_ventana_(VENTANA4)
 
 
@@ -1805,9 +1821,9 @@ def p_principal_(ventana, es_movil=False):
         button1.setText(f"{__TR__('COMROBAR_ACTUALIZACION')}")
         button2.setText(f"{__TR__('LICENCIA_CREDITOS')}")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1826,14 +1842,13 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [button5, button6]:
+        for i in [button5]:
             FuncGuiPY.mostrar_elemento_(i)
-        for i in [button1, button2, button5, button6, button7, apoya1, apoya2]:
+        for i in [button1, button2, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
         # VENTANA
-        VENTANA4.setMinimumSize(665, 500)
+        recalcular_pagina_principal_(VENTANA4, 665)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
         if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
 
 
@@ -1872,7 +1887,6 @@ def p_principal_(ventana, es_movil=False):
 
                             <ul>
                                 <li><span style='color: {FuncMainPY.obt_json_(6)};'>{__TR__('CEO')}</span>: {datos_json['Emp']['Programadores']}</li>
-                                <li><span style='color: {FuncMainPY.obt_json_(6)};'>{__TR__('BETA')}</span>: {datos_json['Emp']['BetaTester']}</li>
                                 <li><span style='color: {FuncMainPY.obt_json_(6)};'>{__TR__('INSPIRACION')}</span>: <span style='color: {FuncMainPY.obt_json_(7)};'>{datos_json['Emp']['Inspiracion']}</span> 🙏</li>
                             </ul>""")
 
@@ -1881,10 +1895,10 @@ def p_principal_(ventana, es_movil=False):
         button2.setText(f"{__TR__('LICENCIA_CREDITOS')}")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
         button4.setText(f"{__TR__('TIEMPO_CARGA')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
-        button4.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
+        desconectar_clicked_seguro_(button4)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1904,15 +1918,12 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6, botones_fila7, botones_fila8, botones_fila9, botones_fila10, botones_fila11, botones_fila12]:
             for z in i:
                 FuncGuiPY.ocultar_elemento_(z)
-        for i in [apoya1, apoya2]:
-            FuncGuiPY.ocultar_elemento_(i)
-        for i in [button1, button2, button4, button5, button6]:
+        for i in [button1, button2, button4, button5]:
             FuncGuiPY.mostrar_elemento_(i)
         # VENTANA
-        VENTANA4.setMinimumSize(665, 500)
+        recalcular_pagina_principal_(VENTANA4, 665)
         VENTANA4.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        FuncGuiPY.centrar_ventana_(VENTANA4)
         FuncGuiPY.centrar_ventana_(VENTANA4) # no va si no hay 2
 
     accion_infotecn.triggered.connect(mostrar_p_info_tecnica_)
@@ -1928,18 +1939,14 @@ def p_principal_(ventana, es_movil=False):
         index_ico_1 += 1
         # MOSTRAR ELEMENTOS
         mostrar_todos_elementos_()
-        # VENTANA
-        VENTANA4.setFixedSize(665, 510)
-        FuncGuiPY.centrar_ventana_(VENTANA4)
-        FuncGuiPY.centrar_ventana_(VENTANA4)
         # TEXTO
         title_label.setText(f"{__TR__('P_HERRAMIENTAS_RED_TITULO')}")
         # BOTONES
         button1.setText(f"?")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -1960,8 +1967,10 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila1, botones_fila2, botones_fila3, botones_fila4, botones_fila5, botones_fila6]:
             for z in i:
                 FuncGuiPY.mostrar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
+        recalcular_pagina_principal_(VENTANA4, 665)
+        centrar_despues_de_layout_(VENTANA4, 50)
 
     button1.clicked.connect(mostrar_p_herramientas_red_)
 
@@ -1972,18 +1981,14 @@ def p_principal_(ventana, es_movil=False):
         # MOSTRAR ELEMENTOS
         mostrar_todos_elementos_()
         global ESTA_EN_TERMINOS
-        # VENTANA
-        VENTANA4.setFixedSize(665, 364)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
-        if ESTA_EN_TERMINOS: FuncGuiPY.centrar_ventana_(VENTANA4)
         # TEXTO
         title_label.setText(f"{__TR__('P_HERRAMIENTAS_OTRAS_TITULO')}")
         # BOTONES
         button1.setText(f"?")
         button3.setText(f"{__TR__('VOLVER_ATRAS')}")
-        button1.clicked.disconnect()
-        button2.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button1)
+        desconectar_clicked_seguro_(button2)
+        desconectar_clicked_seguro_(button3)
         button1.setShortcut("")
         button2.setShortcut("")
         button3.setShortcut("")
@@ -2005,8 +2010,10 @@ def p_principal_(ventana, es_movil=False):
         for i in [botones_fila7, botones_fila8, botones_fila9]:
             for z in i:
                 FuncGuiPY.mostrar_elemento_(z)
-        for i in [button4, button5, button6, button7, apoya1, apoya2]:
+        for i in [button4, button5, button7]:
             FuncGuiPY.ocultar_elemento_(i)
+        recalcular_pagina_principal_(VENTANA4, 665)
+        centrar_despues_de_layout_(VENTANA4, 50)
 
     button2.clicked.connect(mostrar_p_herramientas_otras_)
 
@@ -2040,11 +2047,11 @@ def p_ayuda_msg_(ventana=None, tipo=1):
     VENTANA9 = QMainWindow()
     
     if tipo == 3:
-        VENTANA9.setFixedSize(650, 110)
+        ajustar_ventana_a_contenido_(VENTANA9, 650, 110)
     elif tipo == 4:
-        VENTANA9.setFixedSize(650, 100)
+        ajustar_ventana_a_contenido_(VENTANA9, 650, 100)
     else:
-        VENTANA9.setFixedSize(650, 250)
+        ajustar_ventana_a_contenido_(VENTANA9, 650, 250)
     
     VENTANA9.setWindowTitle("AILI-SS")
     FuncGuiPY.centrar_ventana_(VENTANA9)
@@ -2054,6 +2061,7 @@ def p_ayuda_msg_(ventana=None, tipo=1):
 
     # Layout principal
     main_layout = QVBoxLayout()
+
 
     ############
 
@@ -2129,7 +2137,7 @@ def p_ayuda_msg_(ventana=None, tipo=1):
 def p_ayuda_licencia_(ventana):
     global VENTANA10
     VENTANA10 = QMainWindow()
-    VENTANA10.setFixedSize(680, 330)
+    ajustar_ventana_a_contenido_(VENTANA10, 680, 330)
     FuncGuiPY.centrar_ventana_(VENTANA10)
     VENTANA10.setWindowTitle("AILI-SS")
 
@@ -2138,6 +2146,7 @@ def p_ayuda_licencia_(ventana):
 
     # Layout principal
     main_layout = QVBoxLayout()
+
 
     ############
 
@@ -2206,8 +2215,6 @@ def p_ayuda_licencia_(ventana):
 def p_configuracion_(ventana=None):
     global VENTANA11
     VENTANA11 = QMainWindow()
-    VENTANA11.showMaximized()
-    VENTANA11.setFixedSize(VENTANA11.size())
 
     ############
     
@@ -2222,7 +2229,7 @@ def p_configuracion_(ventana=None):
     overlay.show()
 
     def fix_overlay():
-        VENTANA11.setFixedSize(VENTANA11.size())
+        VENTANA11.showMaximized()
         overlay.setGeometry(VENTANA11.rect())
         overlay.show()
         overlay.raise_()
@@ -2242,10 +2249,12 @@ def p_configuracion_(ventana=None):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     spacer = QSpacerItem(20, 13, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
     main_layout.addItem(spacer)
@@ -2384,6 +2393,7 @@ def p_configuracion_(ventana=None):
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
     elementos_visibles.append(header_layout)
 
     # Imagen
@@ -2472,6 +2482,7 @@ def p_configuracion_(ventana=None):
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
     elementos_visibles.append(header_layout)
 
     # Imagen
@@ -2608,7 +2619,7 @@ def p_configuracion_(ventana=None):
     ############
 
     def mostrar_p_copia_seguridad_():
-        button10.clicked.disconnect()
+        desconectar_clicked_seguro_(button10)
         button10.setText(f"{__TR__('IR_CONFIG')}")
         button10.clicked.connect(mostrar_p_configuracion_)
         eliminar_todos_campos_()
@@ -2618,7 +2629,7 @@ def p_configuracion_(ventana=None):
     ############
 
     def mostrar_p_tema_personalizado_():
-        button10.clicked.disconnect()
+        desconectar_clicked_seguro_(button10)
         button10.setText(f"{__TR__('IR_CONFIG')}")
         button10.clicked.connect(mostrar_p_configuracion_)
         eliminar_todos_campos_()
@@ -2638,8 +2649,8 @@ def p_configuracion_(ventana=None):
     ############
 
     def mostrar_p_configuracion_():
-        button9.clicked.disconnect()
-        button10.clicked.disconnect()
+        desconectar_clicked_seguro_(button9)
+        desconectar_clicked_seguro_(button10)
 
         button9.setText(f"{__TR__('TEMA_PERSONALIZADO')}")
         button10.setText(f"{__TR__('COPIA_SEGURIDAD')}")
@@ -2849,9 +2860,7 @@ def p_configuracion_(ventana=None):
     elementos_visibles_3.append(text_edit)
 
     def temp_ajustar_():
-        VENTANA11.resizeEvent = lambda event: adjust_text_edit_height(VENTANA11, text_edit)
-        def adjust_text_edit_height(window, text_edit):
-            text_edit.setFixedHeight(int(window.height() * 0.75))
+        return
     
     threading.Thread(target=temp_ajustar_).start()
 
@@ -3206,9 +3215,16 @@ def p_configuracion_(ventana=None):
 
     widget_principal = QWidget()
     widget_principal.setLayout(main_layout)
-    VENTANA11.setCentralWidget(widget_principal)
+    scroll_configuracion = QScrollArea()
+    scroll_configuracion.setWidgetResizable(True)
+    scroll_configuracion.setFrameShape(QFrame.Shape.NoFrame)
+    scroll_configuracion.setWidget(widget_principal)
+    VENTANA11.setCentralWidget(scroll_configuracion)
 
-    VENTANA11.show()
+    VENTANA11.showMaximized()
+    VENTANA11.activateWindow()
+    QTimer.singleShot(0, lambda: (VENTANA11.showMaximized(), VENTANA11.activateWindow()))
+    QTimer.singleShot(50, lambda: VENTANA11.showMaximized())
     # overlay
     if ventana != None:
         ventana.hide()
@@ -3221,7 +3237,7 @@ def p_configuracion_(ventana=None):
 def pF_interfaces_red_(ventana):
     global VENTANA13
     VENTANA13 = QMainWindow()
-    VENTANA13.setFixedSize(700, 600)
+    ajustar_ventana_a_contenido_(VENTANA13, 700, 600)
     FuncGuiPY.centrar_ventana_(VENTANA13)
     VENTANA13.setWindowTitle("AILI-SS")
 
@@ -3231,10 +3247,12 @@ def pF_interfaces_red_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -3376,7 +3394,7 @@ def pF_interfaces_red_(ventana):
 
         ############
 
-        try: button4.clicked.disconnect()
+        try: desconectar_clicked_seguro_(button4)
         except: pass
         button4.setEnabled(True)
         button4.setText(f"{__TR__('EXPORTAR')}")
@@ -3403,9 +3421,6 @@ def pF_interfaces_red_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA13.resizeEvent = lambda event: adjust_text_edit_height(VENTANA13, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
     
     main_layout.addWidget(text_edit)
 
@@ -3456,7 +3471,7 @@ def pF_deteccion_arp_spoofing_(ventana):
     VENTANA14 = QMainWindow()
     VENTANA14.timer = QTimer()
 
-    VENTANA14.setFixedSize(700, 600)
+    ajustar_ventana_a_contenido_(VENTANA14, 700, 600)
     FuncGuiPY.centrar_ventana_(VENTANA14)
     VENTANA14.setWindowTitle("AILI-SS")
 
@@ -3466,10 +3481,12 @@ def pF_deteccion_arp_spoofing_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -3507,9 +3524,6 @@ def pF_deteccion_arp_spoofing_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA14.resizeEvent = lambda event: adjust_text_edit_height(VENTANA14, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
     
     main_layout.addWidget(text_edit)
 
@@ -3565,7 +3579,6 @@ def pF_deteccion_arp_spoofing_(ventana):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA14.setLayout(main_layout)
 
     ############
 
@@ -3594,7 +3607,7 @@ def pF_monitorizacion_trafico_red_(ventana):
         VENTANA15.close()
         return p_error_(ventana, f"{__TR__('ACEPTAR_TERMINOS')}", 5)
 
-    VENTANA15.setFixedSize(700, 600)
+    ajustar_ventana_a_contenido_(VENTANA15, 700, 600)
     FuncGuiPY.centrar_ventana_(VENTANA15)
     VENTANA15.setWindowTitle("AILI-SS")
 
@@ -3604,10 +3617,12 @@ def pF_monitorizacion_trafico_red_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -3703,9 +3718,6 @@ and, or, not  <br><br>
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA15.resizeEvent = lambda event: adjust_text_edit_height(VENTANA15, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.65))
     
     main_layout.addWidget(text_edit)
 
@@ -3842,7 +3854,6 @@ and, or, not  <br><br>
     ############
 
     # Establecer el layout al widget principal
-    VENTANA15.setLayout(main_layout)
 
     ############
 
@@ -3881,10 +3892,12 @@ def pF_escaneo_dispositivos_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -3936,9 +3949,6 @@ def pF_escaneo_dispositivos_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA16.resizeEvent = lambda event: adjust_text_edit_height(VENTANA16, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.65))
     
     main_layout.addWidget(text_edit)
 
@@ -4037,7 +4047,7 @@ def pF_escaneo_dispositivos_(ventana):
         if RESULTADO_ESCANEO_[1] == "BIEN":
             parar()
 
-            try: button0.clicked.disconnect()
+            try: desconectar_clicked_seguro_(button0)
             except: pass
             button0.setText(f"{__TR__('EXPORTAR')}")
             button0.clicked.connect(lambda: pF_exportar_res_(VENTANA16, texto_poner_, 1))
@@ -4168,10 +4178,12 @@ def pF_escaneo_puertos_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -4256,9 +4268,6 @@ def pF_escaneo_puertos_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA17.resizeEvent = lambda event: adjust_text_edit_height(VENTANA17, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.65))
     
     main_layout.addWidget(text_edit)
 
@@ -4345,7 +4354,6 @@ def pF_escaneo_puertos_(ventana):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA17.setLayout(main_layout)
 
     ############
 
@@ -4452,13 +4460,13 @@ def pF_escaneo_puertos_(ventana):
         if RESULTADO_ESCANEO_[1] == "BIEN":
 
             if e != "raw":
-                try: button0.clicked.disconnect()
+                try: desconectar_clicked_seguro_(button0)
                 except: pass
                 button0.setText(f"{__TR__('EXPORTAR')}")
                 button0.clicked.connect(lambda: pF_exportar_res_(VENTANA17, texto_poner_, 2))
 
             else:
-                try: button01.clicked.disconnect()
+                try: desconectar_clicked_seguro_(button01)
                 except: pass
                 button01.setText(f"{__TR__('EXPORTAR')}")
                 button01.clicked.connect(lambda: pF_exportar_res_(VENTANA17, texto_poner_, 2))
@@ -4512,10 +4520,12 @@ def pF_escaneo_vulnerabilidades_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -4746,9 +4756,6 @@ def pF_escaneo_vulnerabilidades_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA18.resizeEvent = lambda event: adjust_text_edit_height(VENTANA18, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.65))
     
     main_layout.addWidget(text_edit)
 
@@ -4896,7 +4903,6 @@ def pF_escaneo_vulnerabilidades_(ventana):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA18.setLayout(main_layout)
 
     ############
 
@@ -4958,7 +4964,7 @@ def pF_escaneo_vulnerabilidades_(ventana):
         def no_tener_nmap_():
             button0.setText(f"{__TR__('INSTALAR_NMAP')}")
             button0.setEnabled(True)
-            button0.clicked.disconnect()
+            desconectar_clicked_seguro_(button0)
             button0.clicked.connect(lambda: p_principal_(VENTANA18, "IrADependencias"))
 
         ############
@@ -5131,7 +5137,7 @@ def pF_escaneo_vulnerabilidades_(ventana):
             ############ EXPORTAR RESULTADOS
 
             button0.setEnabled(True)
-            try: button0.clicked.disconnect()
+            try: desconectar_clicked_seguro_(button0)
             except: pass
             button0.setText(f"{__TR__('EXPORTAR')}")
             button0.setText(f"{__TR__('EXPORTAR')}")
@@ -5171,7 +5177,7 @@ def pF_escaneo_vulnerabilidades_(ventana):
 def pF_calcular_direcciones_(ventana=None, IP=None, MASC=None, DIREC_RED=None, Fue_de_calcular_lista=False):
     global VENTANA19
     VENTANA19 = QMainWindow()
-    VENTANA19.setFixedSize(750, 500)
+    ajustar_ventana_a_contenido_(VENTANA19, 750, 500)
     FuncGuiPY.centrar_ventana_(VENTANA19)
     VENTANA19.setWindowTitle("AILI-SS")
 
@@ -5181,10 +5187,12 @@ def pF_calcular_direcciones_(ventana=None, IP=None, MASC=None, DIREC_RED=None, F
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -5678,7 +5686,7 @@ def pF_calcular_direcciones_(ventana=None, IP=None, MASC=None, DIREC_RED=None, F
 def pF_ping_grafica_(ventana=None):
     global VENTANA20
     VENTANA20 = QMainWindow()
-    VENTANA20.setFixedSize(690, 300)
+    ajustar_ventana_a_contenido_(VENTANA20, 690, 300)
     FuncGuiPY.centrar_ventana_(VENTANA20)
     VENTANA20.setWindowTitle("AILI-SS")
 
@@ -5688,10 +5696,12 @@ def pF_ping_grafica_(ventana=None):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -5739,9 +5749,6 @@ def pF_ping_grafica_(ventana=None):
     text_edit_RESULTADO.setObjectName("BlogText")
     text_edit_RESULTADO.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA20.resizeEvent = lambda event: adjust_text_edit_height(VENTANA20, text_edit_RESULTADO)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.40))
     
     main_layout.addWidget(text_edit_RESULTADO)
     FuncGuiPY.ocultar_elemento_(text_edit_RESULTADO)
@@ -5762,7 +5769,7 @@ def pF_ping_grafica_(ventana=None):
             tiempos = []
             RESULTADO_STR = ""
 
-            VENTANA20.setFixedSize(690, 510)
+            ajustar_ventana_a_contenido_(VENTANA20, 690, 510)
             FuncGuiPY.centrar_ventana_(VENTANA20)
             FuncGuiPY.mostrar_elemento_(text_edit_RESULTADO)
 
@@ -5832,7 +5839,7 @@ def pF_tiempos_respuesta(ventana):
     VENTANA21 = QMainWindow()
     VENTANA21.timer = QTimer()
 
-    VENTANA21.setFixedSize(700, 600)
+    ajustar_ventana_a_contenido_(VENTANA21, 700, 600)
     FuncGuiPY.centrar_ventana_(VENTANA21)
     VENTANA21.setWindowTitle("AILI-SS")
 
@@ -5842,10 +5849,12 @@ def pF_tiempos_respuesta(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -5896,9 +5905,6 @@ def pF_tiempos_respuesta(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA21.resizeEvent = lambda event: adjust_text_edit_height(VENTANA21, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.65))
     
     main_layout.addWidget(text_edit)
 
@@ -5937,7 +5943,7 @@ def pF_tiempos_respuesta(ventana):
     ############
 
     def camb_():
-        try: button0.clicked.disconnect()
+        try: desconectar_clicked_seguro_(button0)
         except: pass
         button0.clicked.connect(camb_)
 
@@ -6104,7 +6110,6 @@ def pF_tiempos_respuesta(ventana):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA21.setLayout(main_layout)
 
     ############
 
@@ -6124,89 +6129,6 @@ def pF_tiempos_respuesta(ventana):
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~
 # Pantalla sobre los tiempos de carga
 
-def p_apoya_proyecto_(ventana, e=None):
-    global VENTANA23
-    VENTANA23 = QMainWindow()
-    VENTANA23.setFixedSize(305, 180)
-    FuncGuiPY.centrar_ventana_(VENTANA23)
-    VENTANA23.setWindowTitle("AILI-SS")
-
-    # Estilo general
-    VENTANA23.setStyleSheet(FuncMainPY.estilos_())
-
-    # Layout principal
-    main_layout = QVBoxLayout()
-
-    ############
-
-    # Layout 
-    header_layout = QHBoxLayout()
-
-    # Imagen
-    img_label = QLabel()
-    pixmap = QPixmap(f"{RUTA_RECURSOS}/Logos/Logo.png")
-    pixmap = pixmap.scaled(50, 50, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-    img_label.setPixmap(pixmap)
-
-    # Título
-    title_label = QLabel(f"{__TR__('P_APOYA_TITULO')}")
-    title_label.setStyleSheet("font-size: 24px; font-weight: bold; padding-left: 10px;")
-
-    header_layout.addWidget(img_label)
-    header_layout.addWidget(title_label)
-    header_layout.addStretch()
-
-    main_layout.addLayout(header_layout)
-
-    ############
-
-    spacer = QSpacerItem(20, 12, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
-    main_layout.addItem(spacer)
-
-    ############
-    
-    button1 = QPushButton("")
-    button1.setStyleSheet("padding: 10px;")
-    button1.clicked.connect(lambda: webbrowser.open("https://www.patreon.com/c/byAd12"))
-    button1.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "LogoPATREON.png")))
-    button1.setIconSize(QSize(50, 50))
-    button1.setCursor(Qt.CursorShape.PointingHandCursor)
-    button1.setObjectName("buttonNOESTILOS")
-
-    button2 = QPushButton("")
-    button2.setStyleSheet("padding: 10px;")
-    button2.clicked.connect(lambda: webbrowser.open("https://paypal.me/byAd112"))
-    button2.setIcon(QIcon(os.path.join(RUTA_RECURSOS, "Logos", "LogoPAYPAL.png")))
-    button2.setCursor(Qt.CursorShape.PointingHandCursor)
-    button2.setIconSize(QSize(50, 50))
-    button2.setObjectName("buttonNOESTILOS")
-
-    ############
-
-    GRID = QGridLayout()
-
-    GRID.setColumnStretch(0, 1)
-    GRID.setColumnStretch(1, 1)
-
-    GRID.addWidget(button1, 0, 0)
-    GRID.addWidget(button2, 0, 1)
-
-    main_layout.addLayout(GRID)
-    
-    ############
-
-    spacer = QSpacerItem(20, 12, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
-    main_layout.addItem(spacer)
-
-    ############
-
-    widget_principal = QWidget()
-    widget_principal.setLayout(main_layout)
-    VENTANA23.setCentralWidget(widget_principal)
-
-    VENTANA23.show()
-    return VENTANA23
-
 ####~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~~~~~~~#############
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~
 # Función para escanear dispositivos bluetooth
@@ -6216,7 +6138,7 @@ def pF_dispositivos_bluetooth_(ventana):
     VENTANA24 = QMainWindow()
     VENTANA24.timer = QTimer()
 
-    VENTANA24.setFixedSize(700, 600)
+    ajustar_ventana_a_contenido_(VENTANA24, 700, 600)
     FuncGuiPY.centrar_ventana_(VENTANA24)
     VENTANA24.setWindowTitle("AILI-SS")
 
@@ -6226,10 +6148,12 @@ def pF_dispositivos_bluetooth_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -6261,9 +6185,6 @@ def pF_dispositivos_bluetooth_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA24.resizeEvent = lambda event: adjust_text_edit_height(VENTANA24, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
     
     main_layout.addWidget(text_edit)
 
@@ -6291,7 +6212,7 @@ def pF_dispositivos_bluetooth_(ventana):
     ############
 
     def camb_():
-        try: button0.clicked.disconnect()
+        try: desconectar_clicked_seguro_(button0)
         except: pass
         button0.clicked.connect(camb_)
 
@@ -6336,7 +6257,7 @@ def pF_dispositivos_bluetooth_(ventana):
             pixmap = pixmap.scaled(50, 50, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             img_label.setPixmap(pixmap)
 
-            try: button0.clicked.disconnect()
+            try: desconectar_clicked_seguro_(button0)
             except: pass
             button0.setText(f"{__TR__('EXPORTAR')}")
             button0.clicked.connect(lambda: pF_exportar_res_(VENTANA24, str(__TR__('DISPOSITIVOS_BLE')) + "<br><br>" + RESULTADO_ESCANEO_, 5))
@@ -6421,7 +6342,7 @@ def pF_hosts_red_disponibles_(ventana, IP_RED_DADA, MASCARA_DADA):
     VENTANA25 = QMainWindow()
     VENTANA25.timer = QTimer()
 
-    VENTANA25.setFixedSize(700, 600)
+    ajustar_ventana_a_contenido_(VENTANA25, 700, 600)
     FuncGuiPY.centrar_ventana_(VENTANA25)
     VENTANA25.setWindowTitle("AILI-SS")
 
@@ -6433,8 +6354,10 @@ def pF_hosts_red_disponibles_(ventana, IP_RED_DADA, MASCARA_DADA):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -6465,9 +6388,6 @@ def pF_hosts_red_disponibles_(ventana, IP_RED_DADA, MASCARA_DADA):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA25.resizeEvent = lambda event: adjust_text_edit_height(VENTANA25, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
     
     main_layout.addWidget(text_edit)
 
@@ -6622,7 +6542,7 @@ def pF_hosts_red_disponibles_(ventana, IP_RED_DADA, MASCARA_DADA):
 def pF_exportar_res_(ventana, EXPORTAR, CUAL):
     global VENTANA27
     VENTANA27 = QMainWindow()
-    VENTANA27.setFixedSize(400, 125)
+    ajustar_ventana_a_contenido_(VENTANA27, 400, 125)
     FuncGuiPY.centrar_ventana_(VENTANA27)
     VENTANA27.setWindowTitle("AILI-SS")
 
@@ -6632,10 +6552,12 @@ def pF_exportar_res_(ventana, EXPORTAR, CUAL):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -6792,10 +6714,12 @@ def pF_escaneo_redes_WiFi_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -6827,9 +6751,6 @@ def pF_escaneo_redes_WiFi_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA28.resizeEvent = lambda event: adjust_text_edit_height(VENTANA28, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
     
     main_layout.addWidget(text_edit)
 
@@ -6857,7 +6778,7 @@ def pF_escaneo_redes_WiFi_(ventana):
     ############
 
     def camb_():
-        try: button0.clicked.disconnect()
+        try: desconectar_clicked_seguro_(button0)
         except: pass
         button0.clicked.connect(camb_)
 
@@ -6889,7 +6810,7 @@ def pF_escaneo_redes_WiFi_(ventana):
 
         if RESULTADO_ESCANEO_[0] != "" and "Error" not in RESULTADO_ESCANEO_[0]:
             button0.setEnabled(True)
-            try: button0.clicked.disconnect()
+            try: desconectar_clicked_seguro_(button0)
             except: pass
             button0.setText(f"{__TR__('EXPORTAR')}")
             button0.clicked.connect(lambda: pF_exportar_res_(VENTANA28, texto_poner_, 4))
@@ -6978,7 +6899,7 @@ def pF_evasion_ids_(IP_F, PUERTO_F, OTRAS_F):
     if FuncMainPY.obt_json_(8) != True:
         return p_error_(VENTANA29, f"{__TR__('ACEPTAR_TERMINOS')}", 5)
 
-    VENTANA29.setFixedSize(700, 280)
+    ajustar_ventana_a_contenido_(VENTANA29, 700, 280)
     FuncGuiPY.centrar_ventana_(VENTANA29)
     VENTANA29.setWindowTitle("AILI-SS")
 
@@ -6988,10 +6909,12 @@ def pF_evasion_ids_(IP_F, PUERTO_F, OTRAS_F):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -7102,7 +7025,6 @@ def pF_evasion_ids_(IP_F, PUERTO_F, OTRAS_F):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA29.setLayout(main_layout)
 
     ############
 
@@ -7129,7 +7051,7 @@ def pF_hashing_(ventana):
     VENTANA30 = QMainWindow()
     VENTANA30.timer = QTimer()
 
-    VENTANA30.setFixedSize(355, 170)
+    ajustar_ventana_a_contenido_(VENTANA30, 355, 170)
     FuncGuiPY.centrar_ventana_(VENTANA30)
     VENTANA30.setWindowTitle("AILI-SS")
 
@@ -7139,10 +7061,12 @@ def pF_hashing_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -7168,9 +7092,6 @@ def pF_hashing_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA30.resizeEvent = lambda event: adjust_text_edit_height(VENTANA30, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.75))
     main_layout.addWidget(text_edit)
     
     ############
@@ -7241,7 +7162,7 @@ def pF_hashing_(ventana):
             FuncGuiPY.ocultar_elemento_(i)
 
         if OPC == 0:
-            VENTANA30.setFixedSize(355, 170)
+            ajustar_ventana_a_contenido_(VENTANA30, 355, 170)
 
             for i in [buttonx1, buttonx2, button3]:
                 FuncGuiPY.mostrar_elemento_(i)
@@ -7295,7 +7216,6 @@ def pF_hashing_(ventana):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA30.setLayout(main_layout)
 
     ############
 
@@ -7334,10 +7254,12 @@ def pF_cifrado_AES_random_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -7386,7 +7308,7 @@ def pF_cifrado_AES_random_(ventana):
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
     text_edit.setPlaceholderText(f"{__TR__('INTRODUZCA_TEXTO_CIFRADO')}")
 
-    text_edit.setFixedHeight(int(VENTANA33.height() * 0.76))
+    text_edit.setMinimumHeight(0)
     
     main_layout.addWidget(text_edit)
 
@@ -7404,15 +7326,15 @@ def pF_cifrado_AES_random_(ventana):
     ############
     
     def camb_(tipo):
-        button0.clicked.disconnect()
-        button01.clicked.disconnect()
-        button3.clicked.disconnect()
+        desconectar_clicked_seguro_(button0)
+        desconectar_clicked_seguro_(button01)
+        desconectar_clicked_seguro_(button3)
 
         button0.clicked.connect(lambda: camb_(1))
         button01.clicked.connect(lambda: camb_(2))
         button3.clicked.connect(lambda: camb_(0))
 
-        text_edit.setFixedHeight(int(VENTANA33.height() * 0.65))
+        text_edit.setMinimumHeight(0)
         
         FuncGuiPY.mostrar_elemento_(label_config_entrada1)
         FuncGuiPY.mostrar_elemento_(config_entrada1)
@@ -7429,11 +7351,11 @@ def pF_cifrado_AES_random_(ventana):
             FuncGuiPY.ocultar_elemento_(label_config_entrada1)
             FuncGuiPY.ocultar_elemento_(config_entrada1)
 
-            text_edit.setFixedHeight(int(VENTANA33.height() * 0.76))
+            text_edit.setMinimumHeight(0)
             text_edit.setReadOnly(True)
             text_edit.setHtml(f"{__TR__('CIFRAR_AES_DESC')}")
             config_entrada1.setText("")
-            button3.clicked.disconnect()
+            desconectar_clicked_seguro_(button3)
             button3.clicked.connect(hide_show_)
 
 
@@ -7460,7 +7382,7 @@ def pF_cifrado_AES_random_(ventana):
                     pixmap = pixmap.scaled(50, 50, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                     img_label.setPixmap(pixmap)
                 
-            button0.clicked.disconnect()
+            desconectar_clicked_seguro_(button0)
             button0.clicked.connect(cifrar_)
 
             FuncGuiPY.mostrar_elemento_(button0)
@@ -7497,7 +7419,7 @@ def pF_cifrado_AES_random_(ventana):
 
                     text_edit.setHtml(res)
 
-            button01.clicked.disconnect()
+            desconectar_clicked_seguro_(button01)
             button01.clicked.connect(descifrar_)
 
             FuncGuiPY.ocultar_elemento_(button0)
@@ -7542,7 +7464,6 @@ def pF_cifrado_AES_random_(ventana):
     ############
 
     # Establecer el layout al widget principal
-    VENTANA33.setLayout(main_layout)
 
     ############
 
@@ -7592,7 +7513,7 @@ def pF_evitar_partes_():
     if FuncMainPY.obt_json_(8) != True:
         return p_error_(VENTANA34, f"{__TR__('ACEPTAR_TERMINOS')}", 5)
 
-    VENTANA34.setFixedSize(500, 200)
+    ajustar_ventana_a_contenido_(VENTANA34, 500, 200)
     FuncGuiPY.centrar_ventana_(VENTANA34)
     VENTANA34.setWindowTitle("AILI-SS")
 
@@ -7602,10 +7523,12 @@ def pF_evitar_partes_():
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -7769,7 +7692,6 @@ def pF_evitar_partes_():
     ############
 
     # Establecer el layout al widget principal
-    VENTANA34.setLayout(main_layout)
 
     ############
 
@@ -7792,7 +7714,7 @@ def pF_evitar_partes_():
 def pF_reporte_equipo_(ventana):
     global VENTANA35
     VENTANA35 = QMainWindow()
-    VENTANA35.setFixedSize(500, 200)
+    ajustar_ventana_a_contenido_(VENTANA35, 500, 200)
     FuncGuiPY.centrar_ventana_(VENTANA35)
     VENTANA35.setWindowTitle("AILI-SS")
 
@@ -7802,10 +7724,12 @@ def pF_reporte_equipo_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -7923,7 +7847,7 @@ def pF_reporte_equipo_(ventana):
 def p_easter_():
     global VENTANA36
     VENTANA36 = QMainWindow()
-    VENTANA36.setFixedSize(400, 400)
+    ajustar_ventana_a_contenido_(VENTANA36, 400, 400)
     FuncGuiPY.centrar_ventana_(VENTANA36)
     VENTANA36.setWindowTitle(" ")
 
@@ -7943,7 +7867,7 @@ def p_easter_():
 def pF_control_servidores_(ventana, SERVER_ELEGIDO):
     global VENTANA37
     VENTANA37 = QMainWindow()
-    VENTANA37.setFixedSize(500, 385)
+    ajustar_ventana_a_contenido_(VENTANA37, 500, 385)
     FuncGuiPY.centrar_ventana_(VENTANA37)
     VENTANA37.setWindowTitle("AILI-SS")
 
@@ -7953,10 +7877,12 @@ def pF_control_servidores_(ventana, SERVER_ELEGIDO):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -8052,7 +7978,7 @@ def pF_control_servidores_(ventana, SERVER_ELEGIDO):
 def pF_instalar_servidor_(SERVIDOR):
     global VENTANA38
     VENTANA38 = QMainWindow()
-    VENTANA38.setFixedSize(500, 385)
+    ajustar_ventana_a_contenido_(VENTANA38, 500, 385)
     FuncGuiPY.centrar_ventana_(VENTANA38)
     VENTANA38.setWindowTitle("AILI-SS")
 
@@ -8062,10 +7988,12 @@ def pF_instalar_servidor_(SERVIDOR):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -8235,7 +8163,7 @@ def pF_instalar_servidor_(SERVIDOR):
 def pF_desinstalar_servidor_(SERVIDOR):
     global VENTANA39
     VENTANA39 = QMainWindow()
-    VENTANA39.setFixedSize(500, 385)
+    ajustar_ventana_a_contenido_(VENTANA39, 500, 385)
     FuncGuiPY.centrar_ventana_(VENTANA39)
     VENTANA39.setWindowTitle("AILI-SS")
 
@@ -8245,10 +8173,12 @@ def pF_desinstalar_servidor_(SERVIDOR):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     img_label = QLabel()
@@ -8428,10 +8358,12 @@ def pF_escaneo_TLD_wordlist_(ventana):
     # Layout principal
     main_layout = QVBoxLayout()
 
+
     ############
 
     # Layout 
     header_layout = QHBoxLayout()
+    header_layout.setContentsMargins(0, 12, 0, 12)
 
     # Imagen
     global img_label
@@ -8481,9 +8413,6 @@ def pF_escaneo_TLD_wordlist_(ventana):
     text_edit.setObjectName("BlogText")
     text_edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
 
-    VENTANA40.resizeEvent = lambda event: adjust_text_edit_height(VENTANA40, text_edit)
-    def adjust_text_edit_height(window, text_edit):
-        text_edit.setFixedHeight(int(window.height() * 0.65))
     
     main_layout.addWidget(text_edit)
 
@@ -8515,7 +8444,7 @@ def pF_escaneo_TLD_wordlist_(ventana):
     ############
 
     def camb_():
-        try: button0.clicked.disconnect()
+        try: desconectar_clicked_seguro_(button0)
         except: pass
         button0.clicked.connect(camb_)
 
@@ -8646,7 +8575,7 @@ def pF_escaneo_TLD_wordlist_(ventana):
 
         if True: # siempre :)
             button0.setEnabled(True)
-            try: button0.clicked.disconnect()
+            try: desconectar_clicked_seguro_(button0)
             except: pass
             button0.setText(f"{__TR__('EXPORTAR')}")
             button0.clicked.connect(lambda: pF_exportar_res_(VENTANA40, texto_poner_, 8))
@@ -8741,7 +8670,6 @@ def main(e=None):
     
     # Función para descargar las dependencias
     def cargar_dependencias():
-        time.sleep(1)
         w.close()
 
 
@@ -8762,7 +8690,7 @@ def main(e=None):
     app.setWindowIcon(QIcon(f"{RUTA_RECURSOS}/Logos/Logo.ico"))
     w = p_carga_()
     w.show()
-    QTimer.singleShot(100, lambda: cargar_dependencias())
+    QTimer.singleShot(0, lambda: cargar_dependencias())
 
     sys.exit(app.exec())
 
