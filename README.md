@@ -43,7 +43,9 @@ You can run this <a href="https://winstall.app/apps/AILI-SS-Team.AILI-SS">Winget
 winget install AILI-SS-Team.AILI-SS
 ```
 
-Or you can also download the installer from the Releases page: https://github.com/byAd12/AILI-SS/releases/latest
+Or you can also download the installer from the Releases page:
+
+https://github.com/byAd12/AILI-SS/releases/latest
 
 <p>
   <a href="https://aili-ss.pages.dev/"><img style="width: 100px;" src="https://aili-ss.pages.dev/Img/Logos/Logo_Escudo.svg" alt="AILI-SS"></a>
