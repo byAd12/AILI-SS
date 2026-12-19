@@ -4,8 +4,6 @@
 
 <p align="center">English</p>
 
----
-
 ## Index
 
 - [Introduction](#introduction)
@@ -36,34 +34,12 @@ AILI-SS is a project by a security company focused on local area networks (LAN) 
 | Encrypt text with AES using random keys.  | No.         |
 | Generate a full hardware and software report of the system. | No.         |
 
-## Installation
-
-To download the software, go directly to the [releases page](https://github.com/byAd12/AILI-SS/releases) or [our website](https://www.aili-ss.xyz/Descargar), where you'll find detailed information about each version. Below are the installation steps according to supported operating systems:
-
-### Windows
-
-_Portable versions_: No installation needed :)
-
-_Installers (Version 2.0 and up)_: Run the installer and grant permissions if necessary.
-
----
-
-### Linux
-
-1. Open a terminal in the file’s directory.
-2. ```sudo chmod 750 ./AILI-SS```
-3. ```./AILI-SS```
-
 ## Keys
 
 ⚠️ You **DO NOT** need to purchase a key to use the software. A key is provided for free the first time the software is launched.
 
----
-
 <p align="center">
   <a href="https://byad12.pages.dev/contact" target="_blank_">byAd12</a>  •  <a href="https://aili-ss.pages.dev" target="_blank_">aili-ss.pages.dev</a>
-  <br>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=9D8YV9UW5LYKQ" target="_blank_">PayPal</a>  •  <a href="https://www.patreon.com/c/byAd12" target="_blank_">Patreon</a>
 </p>
 
 <p align="center">

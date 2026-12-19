@@ -4,8 +4,6 @@
 
 <p align="center">Galego</p>
 
----
-
 ## Índice
 
 - [Introdución](#introdución)
@@ -40,30 +38,12 @@ AILI-SS é un proxecto dunha empresa de seguridade para redes de área local (LA
 
 Para descargar o software pode acceder directamente á [páxina de releases](https://github.com/byAd12/AILI-SS/releases) ou ao [nosos sitio web](https://www.aili-ss.xyz/Descargar), con información detallada sobre cada versión. A continuación móstrase como instalalo segundo os sistemas operativos soportados:
 
-### Windows
-
-_Versións portables_: Non é preciso instalar :)
-
-_Instaladores (Versión 2.0 en diante)_: Executar o instalador e, se é necesario, conceder permisos.
-
----
-
-### Linux
-
-1. Abrir unha terminal na ruta do ficheiro.
-2. ```sudo chmod 750 ./AILI-SS```
-3. ```./AILI-SS```
-
 ## Chaves
 
 ⚠️ **NON** é preciso mercar unha chave para usar o software. Entrégase unha chave de balde ao iniciar o software por primeira vez.
 
----
-
 <p align="center">
   <a href="https://byad12.pages.dev/contact" target="_blank_">byAd12</a>  •  <a href="https://aili-ss.pages.dev" target="_blank_">aili-ss.pages.dev</a>
-  <br>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=9D8YV9UW5LYKQ" target="_blank_">PayPal</a>  •  <a href="https://www.patreon.com/c/byAd12" target="_blank_">Patreon</a>
 </p>
 
 <p align="center">

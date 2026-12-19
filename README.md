@@ -10,8 +10,6 @@
   <a href="https://github.com/byAd12/AILI-SS/blob/main/README-en.md"><img style="width: 90px;" src="https://img.shields.io/badge/docs-english-orange?style=flat" alt="AILI-SS"></a>
 </p>
 
----
-
 # Preview
 https://www.youtube.com/watch?v=DGkqmM8FMDU
 
@@ -36,18 +34,20 @@ chmod +x ./AILI-SS
 ./AILI-SS
 ```
 
-# 🪟 Windows download 
+# 🪟 Windows download - Manually
 
-Download the latest version: https://aili-ss.pages.dev/Descargar
+Download the latest version: https://github.com/byAd12/AILI-SS/releases/latest
 
 Unzip the file and run ```AILI-SS.exe``` or ```AILI-SS_Windows_vX-X_Instalador.exe```
 
----
+# 🪟 Windows download - Winget
+
+```ps1
+winget install AILI-SS-Team.AILI-SS
+```
 
 <p>
   <a href="https://byad12.pages.dev/contact" target="_blank_">byAd12</a>  •  <a href="https://aili-ss.pages.dev" target="_blank_">aili-ss.pages.dev</a>
-  <br>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=9D8YV9UW5LYKQ" target="_blank_">PayPal</a>  •  <a href="https://www.patreon.com/c/byAd12" target="_blank_">Patreon</a>
 </p>
 
 <p>
