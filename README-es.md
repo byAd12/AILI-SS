@@ -8,7 +8,6 @@
 
 - [Introducción](#introducción)
 - [Herramientas](#herramientas)
-- [Instalación](#instalación)
 - [Claves](#claves)
 
 ## Introducción
@@ -37,10 +36,6 @@ AILI-SS es un proyecto de una empresa de seguridad para redes de área local (LA
 ## Claves
 
 ⚠️ **NO** hace falta comprar una clave para comprar el software. Se da una clave gratuitamente al iniciar el software por primera vez.
-
-<p align="center">
-  <a href="https://byad12.pages.dev/contact" target="_blank_">byAd12</a>  •  <a href="https://aili-ss.pages.dev" target="_blank_">aili-ss.pages.dev</a>
-</p>
 
 <p align="center">
   <a href="https://aili-ss.pages.dev/"><img style="width: 100px;" src="https://aili-ss.pages.dev/Img/Logos/Logo_Escudo.svg" alt="AILI-SS"></a>

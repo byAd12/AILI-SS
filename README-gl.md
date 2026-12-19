@@ -8,7 +8,6 @@
 
 - [Introdución](#introdución)
 - [Ferramentas](#ferramentas)
-- [Instalación](#instalación)
 - [Chaves](#chaves)
 
 ## Introdución
@@ -34,17 +33,9 @@ AILI-SS é un proxecto dunha empresa de seguridade para redes de área local (LA
 | Cifrado de texto con AES usando chaves aleatorias. | Non.        |
 | Xeración dun informe completo de hardware e software do equipo. | Non.        |
 
-## Instalación
-
-Para descargar o software pode acceder directamente á [páxina de releases](https://github.com/byAd12/AILI-SS/releases) ou ao [nosos sitio web](https://www.aili-ss.xyz/Descargar), con información detallada sobre cada versión. A continuación móstrase como instalalo segundo os sistemas operativos soportados:
-
 ## Chaves
 
 ⚠️ **NON** é preciso mercar unha chave para usar o software. Entrégase unha chave de balde ao iniciar o software por primeira vez.
-
-<p align="center">
-  <a href="https://byad12.pages.dev/contact" target="_blank_">byAd12</a>  •  <a href="https://aili-ss.pages.dev" target="_blank_">aili-ss.pages.dev</a>
-</p>
 
 <p align="center">
   <a href="https://aili-ss.pages.dev/"><img style="width: 100px;" src="https://aili-ss.pages.dev/Img/Logos/Logo_Escudo.svg" alt="AILI-SS"></a>

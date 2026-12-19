@@ -11,22 +11,24 @@
 </p>
 
 # Preview
+
 https://www.youtube.com/watch?v=DGkqmM8FMDU
 
-# 🐧 Linux download
-Download and unzip the file:
+# Download AILI-SS on Linux
+
+1 - Download and unzip the file:
 ```sh
 wget https://github.com/byAd12/AILI-SS/releases/download/lin-2.0/AILI-SS_Linux_v2-3.zip
 ```
 ```sh
 unzip AILI-SS_Linux_v2-2.zip
 ```
-Install dependencies:
+2 - Install dependencies:
 
 ```sh
 apt install -y libxcb-cursor0 libxcb-xinerama0 libxcb-keysyms1 libxcb-image0 libxcb-shm0 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-util1 libxcb-xfixes0 libxkbcommon-x11-0
 ```
-Set execution permissions and run the program:
+3 - Set execution permissions and run the program:
 ```sh
 chmod +x ./AILI-SS
 ```
@@ -34,21 +36,14 @@ chmod +x ./AILI-SS
 ./AILI-SS
 ```
 
-# 🪟 Windows download - Manually
+# Download AILI-SS on Windows
 
-Download the latest version: https://github.com/byAd12/AILI-SS/releases/latest
-
-Unzip the file and run ```AILI-SS.exe``` or ```AILI-SS_Windows_vX-X_Instalador.exe```
-
-# 🪟 Windows download - Winget
-
+You can run this <a href="https://winstall.app/apps/AILI-SS-Team.AILI-SS">Winget</a> command in your terminal to download and directly execute the AILI-SS installer:
 ```ps1
 winget install AILI-SS-Team.AILI-SS
 ```
 
-<p>
-  <a href="https://byad12.pages.dev/contact" target="_blank_">byAd12</a>  •  <a href="https://aili-ss.pages.dev" target="_blank_">aili-ss.pages.dev</a>
-</p>
+Or you can also download the installer from the Releases page: https://github.com/byAd12/AILI-SS/releases/latest
 
 <p>
   <a href="https://aili-ss.pages.dev/"><img style="width: 100px;" src="https://aili-ss.pages.dev/Img/Logos/Logo_Escudo.svg" alt="AILI-SS"></a>
