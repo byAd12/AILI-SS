@@ -4601,6 +4601,10 @@ def pF_escaneo_vulnerabilidades_(ventana):
     opciones = [f"{__TR__('_LIMPIAR_')}", f"{__TR__('_TODOS_')}", "VULN", "DOCKER", "HTTP", "HTTP_Brute", "SSL", "RSTP", "RSTP_Brute", "IMAP", "SMTP", "SMTP_Brute", "MySQL", "POP3", "SMB", "FTP", "DNS", "DNS_Brute", "SSH", "SSH_Brute", "Vulnerabilidad_DoS_IIS", "Vulnerabilidad_DoS_SMTP"]
 
     # Crear acciones en el menú
+    global scripts_seleccionados
+    if "scripts_seleccionados" not in globals():
+        scripts_seleccionados = []
+
     acciones = []
     for texto in opciones:
         accion = QAction(texto)
@@ -4610,12 +4614,10 @@ def pF_escaneo_vulnerabilidades_(ventana):
             accion.setChecked(False)
         else:
             accion.setCheckable(True)
+            accion.setChecked(texto in scripts_seleccionados)
         
         config_entrada1.addAction(accion)
         acciones.append(accion)
-
-    global scripts_seleccionados
-    scripts_seleccionados = []
 
     def actualizar_texto_2_(*args, **kwargs):
         global scripts_seleccionados
@@ -4651,6 +4653,7 @@ def pF_escaneo_vulnerabilidades_(ventana):
         accion.triggered.connect(actualizar_texto_2_)
         if accion.isCheckable():
             accion.toggled.connect(actualizar_texto_2_)
+    actualizar_texto_2_()
 
     # Función para mostrar el menú cuando el botón es presionado
     def mostrar_menu():
@@ -4862,11 +4865,12 @@ def pF_escaneo_vulnerabilidades_(ventana):
     ############
 
     global OPCIONES_SELECCIONADAS
-    OPCIONES_SELECCIONADAS = []
+    if "OPCIONES_SELECCIONADAS" not in globals():
+        OPCIONES_SELECCIONADAS = []
 
     def conseguir_partes_a_evitar_():
         global OPCIONES_SELECCIONADAS
-        opc = pF_evitar_partes_()
+        opc = pF_evitar_partes_(OPCIONES_SELECCIONADAS)
 
         if opc[0] != None: # 0 es una lista
             buttonX2.setStyleSheet("background-color: rgba(0, 128, 0, 0.3); color: white;")
@@ -7505,9 +7509,20 @@ def pF_cifrado_AES_random_(ventana):
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~
 # Opción para evitar partes en pf_escaneo_vulnerabilidades
 
-def pF_evitar_partes_():
+def pF_evitar_partes_(seleccionadas=None):
     global VENTANA34
-    VENTANA34 = QMainWindow()
+    loop = None
+    result = {'data': [None], 'finalizado': False}
+
+    class VentanaEvitarPartes(QMainWindow):
+        def closeEvent(self, event):
+            if not result['finalizado']:
+                result['data'] = [None]
+                if loop is not None:
+                    loop.quit()
+            super().closeEvent(event)
+
+    VENTANA34 = VentanaEvitarPartes()
     VENTANA34.timer = QTimer()
 
     if FuncMainPY.obt_json_(8) != True:
@@ -7572,15 +7587,18 @@ def pF_evitar_partes_():
     opciones = [f"{__TR__('_LIMPIAR_')}", f"{__TR__('_TODOS_')}", f"{__TR__('INFO_EQUIPO_EV')}", f"{__TR__('PUERTOS_TCP_EV')}", f"{__TR__('PUERTOS_UDP_EV')}"]
 
     # Crear acciones en el menú
+    if seleccionadas is None:
+        seleccionadas = []
+
     acciones = []
     for texto in opciones:
         accion = QAction(texto)
         accion.setCheckable(True)
+        accion.setChecked(texto in seleccionadas)
         config_entrada1.addAction(accion)
         acciones.append(accion)
-
     global scripts_seleccionados_2
-    scripts_seleccionados_2 = []
+    scripts_seleccionados_2 = [texto for texto in seleccionadas if texto in opciones]
 
     def actualizar_texto__():
         global scripts_seleccionados_2
@@ -7625,6 +7643,7 @@ def pF_evitar_partes_():
         accion.triggered.connect(actualizar_texto__)
         if accion.isCheckable():
             accion.toggled.connect(actualizar_texto__)
+    actualizar_texto__()
 
 
     # Función para mostrar el menú cuando el botón es presionado
@@ -7656,14 +7675,15 @@ def pF_evitar_partes_():
     ############
 
     loop = QEventLoop()
-    result = {}
 
     def aceptar():
+        result['finalizado'] = True
         result['data'] = [obtener_scripts_()]
         loop.quit()
         VENTANA34.close()
 
     def cancelar():
+        result['finalizado'] = True
         result['data'] = [None]
         loop.quit()
         VENTANA34.close()
@@ -7845,20 +7865,34 @@ def pF_reporte_equipo_(ventana):
 # Easter egg - KIRAA AGGJ
 
 def p_easter_():
-    global VENTANA36
+    global VENTANA36, LABEL_EASTER
+
+    if "VENTANA36" in globals() and VENTANA36 is not None:
+        if VENTANA36.isVisible():
+            VENTANA36.raise_()
+            VENTANA36.activateWindow()
+            return
+
     VENTANA36 = QMainWindow()
-    ajustar_ventana_a_contenido_(VENTANA36, 400, 400)
+    VENTANA36.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
+    VENTANA36.resize(400, 400)
+    VENTANA36.setMinimumSize(400, 400)
+    VENTANA36.setMaximumSize(400, 400)
     FuncGuiPY.centrar_ventana_(VENTANA36)
     VENTANA36.setWindowTitle(" ")
 
-    label = QLabel(VENTANA36)
-    label.setGeometry(0, 0, VENTANA36.width(), VENTANA36.height())
-    pixmap = QPixmap(f"{RUTA_RECURSOS}/Logos/DeusKira.jpg")
-    label.setPixmap(pixmap.scaled(VENTANA36.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-    
-    global TIEMPO_CARGA_LOGO; TIEMPO_CARGA_LOGO = datetime.now()
+    LABEL_EASTER = QLabel()
+    LABEL_EASTER.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    pixmap = QPixmap(os.path.join(RUTA_RECURSOS, "Logos", "DeusKira.jpg"))
+    if pixmap.isNull():
+        LABEL_EASTER.setText("No se pudo cargar DeusKira.jpg")
+    else:
+        LABEL_EASTER.setPixmap(pixmap.scaled(400, 400, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+    VENTANA36.setCentralWidget(LABEL_EASTER)
 
     VENTANA36.show()
+    VENTANA36.raise_()
+    VENTANA36.activateWindow()
 
 ####~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~~~~~~~#############
 #~~~#################~~~~~~~~~~~~~~~~~~~###################~~~~~~~~~~~

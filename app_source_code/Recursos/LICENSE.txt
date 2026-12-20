@@ -1,14 +1,15 @@
 ───────────────────────────────────────────────
-    AILI-SS · Licencias de Uso y Créditos
+     AILI-SS · Usage licenses and credits
 ───────────────────────────────────────────────
 
-© 2025 - Presente  
-Sitio web:      https://aili-ss.pages.dev
-Desarrollador:  https://byad12.pages.dev
+© 2025 - Present
 
-Este documento detalla las licencias de las bibliotecas de código abierto utilizadas en este software, así como los créditos correspondientes a recursos gráficos de terceros.
+Website:      https://aili-ss.pages.dev
+Developer:    https://byad12.pages.dev
 
-Idioma: Español
+This document details the licenses for the open-source libraries used in this software, as well as the credits for third-party graphical resources.
+
+Language: English
 
 ───────────────────────────────────────────────
 
@@ -39,108 +40,108 @@ SOFTWARE.
 ───────────────────────────────────────────────
 
 
-LICENCIAS DE BIBLIOTECAS (Python3):
+Python3 LIBRARY LICENSES:
 
 
 1. os, subprocess, json, base64, socket, datetime, struct, time, sys, string (Template), platform, hashlib, asyncio, urllib
-   -  Licencia:  Python Software Foundation License (PSF)
-   -  Enlace:    https://docs.python.org/3/license.html
+   -  License:   Python Software Foundation License (PSF)
+   -  Link:      https://docs.python.org/3/license.html
 
 2. psutil
-   -  Licencia:  BSD 3-Clause License
-   -  Enlace:    https://github.com/giampaolo/psutil/blob/master/LICENSE
+   -  License:   BSD 3-Clause License
+   -  Link:      https://github.com/giampaolo/psutil/blob/master/LICENSE
 
 3. nmap (python-nmap)
-   -  Licencia:  GPLv3
-   -  Enlace:    https://bitbucket.org/xael/python-nmap/src/master/gpl-3.0.txt
+   -  License:   GPLv3
+   -  Link:      https://bitbucket.org/xael/python-nmap/src/master/gpl-3.0.txt
 
 4. netifaces
-   -  Licencia:  MIT License
-   -  Enlace:    https://github.com/al45tair/netifaces/blob/master/LICENSE
+   -  License:   MIT License
+   -  Link:      https://github.com/al45tair/netifaces/blob/master/LICENSE
 
 5. ping3
-   -  Licencia:  MIT License
-   -  Enlace:    https://github.com/kyan001/ping3/blob/master/LICENSE
+   -  License:   MIT License
+   -  Link:      https://github.com/kyan001/ping3/blob/master/LICENSE
 
 6. scapy
-   -  Licencia:  GPLv2
-   -  Enlace:    https://github.com/secdev/scapy/blob/master/LICENSE
+   -  License:   GPLv2
+   -  Link:      https://github.com/secdev/scapy/blob/master/LICENSE
 
 7. pymongo
-   -  Licencia:  Apache License 2.0
-   -  Enlace:    https://github.com/mongodb/mongo-python-driver/blob/master/LICENSE
+   -  License:   Apache License 2.0
+   -  Link:      https://github.com/mongodb/mongo-python-driver/blob/master/LICENSE
 
 8. PySide6
-   -  Licencia:  LGPLv3
-   -  Enlace:    https://github.com/pyside/PySide
+   -  License:   LGPLv3
+   -  Link:      https://github.com/pyside/PySide
 
 9. matplotlib
-   -  Licencia:  PSF-based
-   -  Enlace:    https://github.com/matplotlib/matplotlib/blob/main/LICENSE/LICENSE
+   -  License:   PSF-based
+   -  Link:      https://github.com/matplotlib/matplotlib/blob/main/LICENSE/LICENSE
 
 10. bleak
-   -  Licencia:  MIT License
-   -  Enlace:    https://github.com/hbldh/bleak/blob/develop/LICENSE
+   -  License:   MIT License
+   -  Link:      https://github.com/hbldh/bleak/blob/develop/LICENSE
 
 11. requests
-   -  Licencia:  Apache License 2.0
-   -  Enlace:    https://github.com/psf/requests/blob/main/LICENSE
+   -  License:   Apache License 2.0
+   -  Link:      https://github.com/psf/requests/blob/main/LICENSE
 
 12. webbrowser
-   -  Licencia:  Python Software Foundation License (PSF)
-   -  Enlace:    https://docs.python.org/3/library/webbrowser.html
+   -  License:   Python Software Foundation License (PSF)
+   -  Link:      https://docs.python.org/3/library/webbrowser.html
 
 13. ipaddress
-   -  Licencia:  Python Software Foundation License (PSF)
-   -  Enlace:    https://docs.python.org/3/library/ipaddress.html
+   -  License:   Python Software Foundation License (PSF)
+   -  Link:      https://docs.python.org/3/library/ipaddress.html
 
 14. bs4 (BeautifulSoup)
-   -  Licencia:  MIT License
-   -  Enlace:    https://www.crummy.com/software/BeautifulSoup/#Download
+   -  License:   MIT License
+   -  Link:      https://www.crummy.com/software/BeautifulSoup/#Download
 
 15. dns.resolver (dnspython)
-   -  Licencia:  ISC License
-   -  Enlace:    https://github.com/rthalley/dnspython/blob/master/LICENSE
+   -  License:   ISC License
+   -  Link:      https://github.com/rthalley/dnspython/blob/master/LICENSE
 
 16. pywifi
-   -  Licencia:  MIT License
-   -  Enlace:    https://github.com/awkman/pywifi/blob/master/LICENSE
+   -  License:   MIT License
+   -  Link:      https://github.com/awkman/pywifi/blob/master/LICENSE
 
 17. comtypes
-   -  Licencia:  MIT License
-   -  Enlace:    https://github.com/enthought/comtypes/blob/master/LICENSE.txt
+   -  License:   MIT License
+   -  Link:      https://github.com/enthought/comtypes/blob/master/LICENSE.txt
 
 18. chardet
-   -  Licencia:  LGPLv2.1
-   -  Enlace:    https://github.com/chardet/chardet/blob/main/LICENSE
+   -  License:   LGPLv2.1
+   -  Link:      https://github.com/chardet/chardet/blob/main/LICENSE
 
 19. python-whois
-   -  Licencia:  MIT License
-   -  Enlace:    https://github.com/richardpenman/whois/blob/master/LICENSE.txt
+   -  License:   MIT License
+   -  Link:      https://github.com/richardpenman/whois/blob/master/LICENSE.txt
 
 
 ───────────────────────────────────────────────
 
 
-CRÉDITOS:
+IMAGE CREDITS:
 
 
-1. Icono "Cheque":
-   -  Enlace:  https://www.flaticon.es/icono-gratis/cheque_3285799
-   -  En:      flaticon.es
-   -  Por:     Freepik
+1. Icon "Cheque":
+   -  Link:    https://www.flaticon.es/icono-gratis/cheque_3285799
+   -  In:      flaticon.es
+   -  Author:  Freepik
       https://www.flaticon.es/autores/freepik
 
-2. Icono "Cerca":
-   -  Enlace:  https://www.flaticon.es/icono-gratis/cerca_2919559
-   -  En:      flaticon.es
-   -  Por:     Freepik
+2. Icon "Cerca":
+   -  Link:    https://www.flaticon.es/icono-gratis/cerca_2919559
+   -  In:      flaticon.es
+   -  Author:  Freepik
       https://www.flaticon.es/autores/freepik
 
-3. Icono "Esperar":
-   -  Enlace:  https://www.flaticon.es/icono-gratis/esperar_1686925
-   -  En:      flaticon.es
-   -  Por:     Freepik
+3. Icon "Esperar":
+   -  Link:    https://www.flaticon.es/icono-gratis/esperar_1686925
+   -  In:      flaticon.es
+   -  Author:  Freepik
       https://www.flaticon.es/autores/freepik
 
 
