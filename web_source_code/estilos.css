@@ -269,6 +269,7 @@ img.FooterIESjg{user-select: none;}
 /* Versiones */
 .VersionesDESCARGA{margin: 15px; width: 100%; background-color: rgb(245, 227, 227);}
 .VersionesDESCARGA div:not(.DivCentralSistemas){text-align: left;  padding: 30px; border-radius: 10px;}
+.VersionesDESCARGA .DivCentralSistemas .DivCentralSistemasWin, .VersionesDESCARGA .DivCentralSistemas .DivCentralSistemasSha, .VersionesDESCARGA .DivCentralSistemas .DivCentralSistemasLin{padding-bottom: 0 !important;}
 .VersionesDESCARGA div p{user-select: none;}
 .VersionesDESCARGA div p span{user-select: all; word-break: break-all;}
 .VersionesDESCARGA div p a span{color: #007bff !important;}
@@ -750,7 +751,7 @@ table.ax1{max-width: 1200px; margin: 0 auto; border-collapse: collapse; user-sel
 .RegistroCambios div.d2 div.z100{height: 60px; display: flex; justify-content: center; vertical-align: middle; padding: 8px 0 0 0;}
 .RegistroCambios div.d2 div.z100 a{background-color: black; color: white; height: min-content; margin: 0 2px 0 2px; padding: 5px; text-decoration: none; transition: all .5s;}
 .RegistroCambios div.d2 div.z100 a:hover{color: rgb(174, 174, 255); border-radius: 10px;}
-.RegistroCambios p{font-size: 18px; user-select: text; text-align: center; border: 1px solid; padding: 10px 0; border-radius: 10px;}
+.RegistroCambios p{font-size: 18px; user-select: text; text-align: center; border: 1px solid gray; padding: 10px 0; border-radius: 10px; user-select: text;}
 .RegistroCambios p br{user-select: none;}
 
 /* ------------------------------------------------------------------------------------------------------- */
